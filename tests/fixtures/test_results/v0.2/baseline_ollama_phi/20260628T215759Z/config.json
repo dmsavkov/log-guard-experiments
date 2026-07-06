@@ -1,0 +1,5 @@
+{
+  "exp_id": "baseline_ollama_phi",
+  "model": "phi3:3.8b",
+  "backend": "ollama"
+}

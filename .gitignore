@@ -1,0 +1,27 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Project
+#/data/eval_1/gold/
+/results
+/raw-prototyping
+
+/analysis/plots/
+/analysis/reports/
+
+.env
+data/
+temp/
+.vscode/
+.cursor/
+.pytest_cache/
+/helpers/
+

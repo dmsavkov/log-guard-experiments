@@ -1,0 +1,41 @@
+{
+  "phases": {
+    "filter": {
+      "input_lines": 1134,
+      "output_lines": 496,
+      "dropped_progress": 630,
+      "priority_kept": 87
+    },
+    "distill": {
+      "model": "gemini-3.1-flash-lite",
+      "backend": "google",
+      "elapsed_ms": 3596.27,
+      "tokens": {
+        "prompt_tokens": 17373,
+        "candidates_tokens": 797,
+        "total_tokens": 18170
+      },
+      "output_chars": 2269
+    },
+    "judge": {
+      "model": "gemma-4-31b-it",
+      "thinking_level": "high",
+      "elapsed_ms": 9856.32,
+      "tokens": {
+        "prompt_tokens": 1871,
+        "candidates_tokens": 333,
+        "total_tokens": 2204
+      },
+      "overall_score": 15,
+      "verdict": "Excellent",
+      "verdict_summary": "Perfect summary.",
+      "criteria": {
+        "time_to_read": {"score": 3, "feedback": "Easy to scan."},
+        "concision": {"score": 3, "feedback": "Dense."},
+        "faithfulness": {"score": 3, "feedback": "Accurate."},
+        "error_coverage": {"score": 3, "feedback": "All warnings."},
+        "completeness": {"score": 3, "feedback": "Complete."}
+      }
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "exp_id": "baseline_filtered",
+  "preliminary": false,
+  "seed": 42,
+  "topic": "v0.2",
+  "judge_model": "gemma-4-31b-it",
+  "judge_thinking_level": "high",
+  "model": "gemini-3.1-flash-lite",
+  "backend": "google",
+  "temperature": 0.2
+}

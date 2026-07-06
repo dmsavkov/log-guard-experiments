@@ -1,0 +1,50 @@
+~ resource "aws_security_group" "web_sg"
+id = "sg-01a2b3c4d5e6f7g8h"
+name = "web-server-sg"
+~ tags =
+~ "ManagedBy" = "CloudFormation" -> "Terraform"
+"Name" = "Web Security Group"
+~ tags_all =
+~ "ManagedBy" = "CloudFormation" -> "Terraform"
+"Name" = "Web Security Group"
+# 6 unchanged attributes hidden
+~ ingress
+~ cidr_blocks =
+- " /0",
++ " /16",
+~ from_port = 80 -> 443
+~ to_port = 80 -> 443
+# 3 unchanged attributes hidden
+Plan: 1 to add, 1 to change, 0 to destroy.
+aws_security_group.web_sg: Modifying... id=sg-01a2b3c4d5e6f7g8h
+aws_security_group.web_sg: Modifications complete after 2s id=sg-01a2b3c4d5e6f7g8h
+aws_instance.web_server: Creating...
+aws_instance.web_server: Still creating... 10s elapsed
+aws_instance.web_server: Still creating... 20s elapsed
+aws_instance.web_server: Still creating... 30s elapsed
+Error: Error launching source instance
+with aws_instance.web_server,
+on line 24, in resource "aws_instance" "web_server":
+24: resource "aws_instance" "web_server"
+VpcIdNotSpecified: No default VPC for this user. GroupName cannot be used without specifying a VPC.
+status code: 400, request id: e982a134-8c10-410a-bf19-7104a9e334a1
+2026-07-04T13 .912Z SYSTEM ERROR: Pipeline step failed at deployment phase. Exiting with code 1.
+2026-07-04T10 .001+0200: GC Allocation Failure 2026-07-04T10 .002+0200: ParNew: <NUM>K-><NUM>K <NUM>K , 0. secs <NUM>K-><NUM>K <NUM>K , 0. secs Times: user=0.04 sys=0.01, real=0.01 secs
+2026-07-04T10 .112+0200: GC Allocation Failure 2026-07-04T10 .112+0200: ParNew: <NUM>K-><NUM>K <NUM>K , 0. secs <NUM>K-><NUM>K <NUM>K , 0. secs Times: user=0.05 sys=0.00, real=0.02 secs
+2026-07-04T10 .231+0200: Full GC Ergonomics 2026-07-04T10 .231+0200: CMS: <NUM>K-><NUM>K <NUM>K , 1. secs <NUM>K-><NUM>K <NUM>K , Metaspace: <NUM>K-><NUM>K <NUM>K , 1. secs Times: user=3.21 sys=0.12, real=1.84 secs
+2026-07-04T10 .001+0200: Full GC Allocation Failure 2026-07-04T10 .001+0200: CMS: <NUM>K-><NUM>K <NUM>K , 2. secs <NUM>K-><NUM>K <NUM>K , Metaspace: <NUM>K-><NUM>K <NUM>K , 2. secs Times: user=4.10 sys=0.05, real=2.10 secs
+Exception in thread "http-nio-8080-exec-14" : Java heap space
+at / :3512
+at / :100
+at / :153
+at f412
+at 194b
+at :28
+at d4f3
+at :774
+at :178
+at ._serialize :480
+at :319
+at 0f73
+at 5edd
+at $exportAllOrders$2 :114

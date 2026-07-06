@@ -1,0 +1,32 @@
+{
+  "phases": {
+    "filter": {"input_lines": 1134, "output_lines": 496},
+    "distill": {
+      "model": "phi3:3.8b",
+      "backend": "ollama",
+      "elapsed_ms": 876610.19,
+      "tokens": {
+        "estimated_input_words": 3873,
+        "estimated_output_words": 1473,
+        "backend": "cli"
+      },
+      "output_chars": 10552
+    },
+    "judge": {
+      "model": "gemma-4-31b-it",
+      "thinking_level": "high",
+      "elapsed_ms": 10346.22,
+      "tokens": {"prompt_tokens": 3308, "candidates_tokens": 322, "total_tokens": 3630},
+      "overall_score": 0,
+      "verdict": "Poor",
+      "verdict_summary": "Complete failure.",
+      "criteria": {
+        "time_to_read": {"score": 0, "feedback": "Irrelevant."},
+        "concision": {"score": 0, "feedback": "Verbose junk."},
+        "faithfulness": {"score": 0, "feedback": "Hallucinated."},
+        "error_coverage": {"score": 0, "feedback": "None."},
+        "completeness": {"score": 0, "feedback": "None."}
+      }
+    }
+  }
+}

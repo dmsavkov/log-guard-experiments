@@ -1,0 +1,75 @@
+2026-07-04T13 .124Z SYSTEM Initializing GitHub Actions runner ubuntu-latest image: ubuntu22- .1
+2026-07-04T13 .451Z SYSTEM Secret scanning initialized. No secrets found in repository context.
+2026-07-04T13 .012Z SYSTEM Git checkout completed successfully at commit hash: 8fbc23d10a442e91b
+2026-07-04T13 .110Z STEP RUNNING: docker build -t backend-service:latest -f Dockerfile .
+#
+# PHASE 1: DOCKER BUILD & DEPENDENCY INSTALLATION DEDUPLICATION TEST #
+#
+Sending build context to Docker daemon 42.15MB
+Step 1/12 : FROM python:3.11-slim AS base
+3.11-slim: Pulling from library/python
+bc0734b94a1a: Pulling fs layer
+27c73a8798e2: Pulling fs layer
+4f4fb700ef54: Pulling fs layer
+a3ed95caeb02: Pulling fs layer
+a3ed95caeb02: Waiting
+4f4fb700ef54: Verifying Checksum
+4f4fb700ef54: Download complete
+bc0734b94a1a: Verifying Checksum
+bc0734b94a1a: Download complete
+27c73a8798e2: Verifying Checksum
+27c73a8798e2: Download complete
+a3ed95caeb02: Verifying Checksum
+a3ed95caeb02: Download complete
+bc0734b94a1a: Pull complete
+27c73a8798e2: Pull complete
+4f4fb700ef54: Pull complete
+a3ed95caeb02: Pull complete
+Digest: sha256:4123a9b1c0234910ef9234190c1234a9b1c0234910ef9234190c1234a9b1c0234a
+Status: Downloaded newer image for python:3.11-slim
+-> 9f123c8841a0
+Step 2/12 : WORKDIR /app
+-> Running in a1b2c3d4e5f6
+Removing intermediate container a1b2c3d4e5f6
+-> f1e2d3c4b5a6
+Step 3/12 : COPY .
+-> e1d2c3b4a5f6
+Step 4/12 : RUN pip install --no-cache-dir -r
+-> Running in b2c3d4e5f6a1
+[×2] Sequence:
+  Collecting pydantic==2.7.1 from -r line 1
+  Downloading 409 kB
+  [PROGRESS]
+Collecting sqlalchemy==2.0.30 from -r line 3
+Downloading 899b 3.1 MB
+[×2] Sequence:
+  [PROGRESS]
+  Collecting pytest==8.2.1 from -r line 4
+  Downloading 337 kB
+[PROGRESS]
+Collecting psycopg2-binary==2.9.9 from -r line 6
+Downloading 8c65 3.0 MB
+[PROGRESS]
+Installing collected packages: psycopg2-binary, pytest, httpx, sqlalchemy, pydantic, fastapi
+Successfully installed fastapi-0.111.0 httpx-0.27.0 psycopg2-binary-2.9.9 pydantic-2.7.1 pytest-8.2.1 sqlalchemy-2.0.30
+Removing intermediate container b2c3d4e5f6a1
+-> c3d4e5f6a1b2
+Step 5/12 : COPY . .
+-> d4e5f6a1b2c3
+Successfully built d4e5f6a1b2c3
+Successfully tagged backend-service:latest
+2026-07-04T13 .891Z STEP RUNNING: pytest --cov=app --cov-report=term-missing tests/
+#
+# PHASE 2: TESTING PHASE KEY-VALUE & ANCHOR EXTRACTION TEST #
+#
+= test session starts =
+platform linux -- Python 3.11.5, pytest-8.2.1, pluggy-1.5.0
+rootdir: /app
+configfile:
+plugins: cov-5.0.0, anyio-4.4.0
+collected 45 items
+tests/test_auth.py .................... 44%
+tests/test_cart.py .......... 66%
+tests/test_orders.py ......... 86%
+tests/test_payment.py ....F. 100%
+[T1] pytest_failure

@@ -1,0 +1,1 @@
+filtered log placeholder for char count test
