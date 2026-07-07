@@ -36,6 +36,8 @@ def harvest_harbor_job(
     tasks: list[str],
     preliminary: bool,
     live: bool = True,
+    executor_model: str | None = None,
+    parser_model: str | None = None,
     run_timestamp: str | None = None,
 ) -> Path:
     """Copy Harbor trial artifacts + aggregate metrics into LogGuard results tree."""
@@ -49,6 +51,8 @@ def harvest_harbor_job(
         tasks=tasks,
         preliminary=preliminary,
         dry_run=not live,
+        model=executor_model or "gemini-3.1-flash-lite",
+        parser_model=parser_model,
         hypotheses=TB_HYPOTHESES.get(architecture, []),
     )
     _write_json(run_dir / "config.json", config.model_dump())

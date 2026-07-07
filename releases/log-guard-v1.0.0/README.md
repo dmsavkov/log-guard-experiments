@@ -49,6 +49,7 @@ Or set `LOGGUARD_HOME` in `.env` (loaded automatically).
 | ---------------- | ------------- | --------------------------------------- |
 | `LOGGUARD_HOME`  | `~/.logguard` | Root folder for all saved run artifacts |
 | `GOOGLE_API_KEY` | —             | Live Gemini distillation on long logs   |
+| `LOGGUARD_VERBOSE` | off         | Set `1` to show pipeline logs on stderr |
 
 ## Testing
 

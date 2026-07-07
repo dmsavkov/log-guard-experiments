@@ -1,6 +1,6 @@
 {
   "308": {
-    "line_no": 80,
+    "line_no": 42,
     "kind": "group",
     "keys": [
       "ACPI",
@@ -36,7 +36,7 @@
     }
   },
   "309": {
-    "line_no": 146,
+    "line_no": 73,
     "kind": "group",
     "keys": [
       "Device",
@@ -73,7 +73,7 @@
     }
   },
   "310": {
-    "line_no": 284,
+    "line_no": 171,
     "kind": "group",
     "keys": [
       "Bluetooth",
@@ -107,7 +107,7 @@
     }
   },
   "311": {
-    "line_no": 424,
+    "line_no": 272,
     "kind": "group",
     "keys": [
       "ACPI",
@@ -145,7 +145,7 @@
     }
   },
   "312": {
-    "line_no": 482,
+    "line_no": 295,
     "kind": "group",
     "keys": [
       "ICH",
@@ -183,7 +183,7 @@
     }
   },
   "313": {
-    "line_no": 592,
+    "line_no": 365,
     "kind": "group",
     "keys": [
       "Bluetooth",
@@ -216,7 +216,7 @@
     }
   },
   "307": {
-    "line_no": 1957,
+    "line_no": 1691,
     "kind": "group",
     "keys": [
       "MySQL",

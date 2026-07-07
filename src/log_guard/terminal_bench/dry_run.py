@@ -37,6 +37,7 @@ def run_dry_task(
     task: str,
     run_dir: Path,
     preliminary: bool = True,
+    parser_model: str | None = None,
 ) -> dict[str, Any]:
     """Simulate one TB task: mock bash steps → compress → trajectory.jsonl."""
     traj_path = run_dir / "intermediate" / _task_short_name(task) / "trajectory.jsonl"
@@ -60,6 +61,7 @@ def run_dry_task(
             result = compress_terminal_stdout(
                 raw,
                 ARCH_V23,
+                parser_model=parser_model,
                 preliminary=preliminary,
                 dry_run=True,
             )
@@ -117,6 +119,7 @@ def run_dry_suite(
     tasks: list[str] | None = None,
     suite: str = "smoke",
     preliminary: bool = True,
+    parser_model: str | None = None,
 ) -> list[Path]:
     """Run full preliminary dry suite; returns run_dir paths created."""
     archs = architectures or [ARCH_BASELINE, ARCH_V23]
@@ -134,6 +137,7 @@ def run_dry_suite(
             tasks=task_list,
             preliminary=preliminary,
             dry_run=True,
+            parser_model=parser_model,
             hypotheses=TB_HYPOTHESES.get(architecture, []),
         )
         _write_json(run_dir / "config.json", config.model_dump())
@@ -156,6 +160,7 @@ def run_dry_suite(
                     task=task,
                     run_dir=run_dir,
                     preliminary=preliminary,
+                    parser_model=parser_model,
                 )
             )
 

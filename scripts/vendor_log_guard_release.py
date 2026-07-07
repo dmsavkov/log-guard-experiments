@@ -87,6 +87,7 @@ def _copy_production_core() -> None:
     pkg_files = (
         "src/log_guard/__init__.py",
         "src/log_guard/distill.py",
+        "src/log_guard/logging_config.py",
         "src/log_guard/prompt.py",
         "src/log_guard/pipeline/__init__.py",
         "src/log_guard/pipeline/assembly.py",

@@ -657,6 +657,7 @@ def _apply_record_key_stack_merge(
                 stored_value=stored,
                 original_len=len(stored),
                 top_keys=keys[:3],
+                block_no=stack[0].block_no,
             )
         )
         stack.clear()
@@ -712,7 +713,39 @@ def cap_hash_groups_for_exp(
     cfg = config_from_exp(exp_cfg)
     if cfg.max_hash_groups <= 0:
         return records
+    trace_recs = [r for r in records if r.kind in ("stack_trace", "trace")]
+    hash_recs = [r for r in records if r.kind not in ("stack_trace", "trace")]
+    block_ids = sorted({r.block_no for r in hash_recs if r.block_no > 0})
+    if len(block_ids) > 1:
+        capped: list[ExtractedRecord] = list(trace_recs)
+        for block_id in block_ids:
+            block_recs = [r for r in hash_recs if r.block_no == block_id]
+            capped.extend(_cap_hash_groups(block_recs, cfg.max_hash_groups, cfg))
+        uncapped = [r for r in hash_recs if r.block_no <= 0]
+        capped.extend(uncapped)
+        return capped
     return _cap_hash_groups(records, cfg.max_hash_groups, cfg)
+
+
+def _remap_records_after_compaction(
+    records: list[ExtractedRecord],
+    out: list[str],
+) -> None:
+    """Map record line_no from pre-compaction indices to compacted output lines.
+
+    When extract_line_remove drops hashed lines, pointers are absent from the payload
+    and the pointer-based remap cannot run; this keeps block boundaries aligned.
+    """
+    compact_map: dict[int, int] = {}
+    compact = 0
+    for i, ln in enumerate(out):
+        if ln != "":
+            compact += 1
+        compact_map[i + 1] = compact or 1
+    for rec in records:
+        mapped = compact_map.get(rec.line_no)
+        if mapped is not None:
+            rec.line_no = mapped
 
 
 def _block_index(line_no: int, bounds: list[tuple[int, int]]) -> int:
@@ -743,6 +776,7 @@ def _merge_record_list(records: list[ExtractedRecord]) -> ExtractedRecord | None
         stored_value=stored,
         original_len=len(stored),
         top_keys=keys[:3],
+        block_no=first.block_no,
     )
 
 
@@ -754,7 +788,7 @@ def finalize_records_for_blocks(
     total_lines: int,
     exp_cfg: dict,
 ) -> list[ExtractedRecord]:
-    """One merged hash per block; cap max_hash_groups across entire distillation."""
+    """Merge hash groups within each line block; keep multiple groups when under cap."""
     trace_recs = [r for r in records if r.kind in ("stack_trace", "trace")]
     hash_recs = [r for r in records if r.kind not in ("stack_trace", "trace")]
     if not hash_recs:
@@ -769,6 +803,9 @@ def finalize_records_for_blocks(
     if not bounds:
         bounds = [(1, total_lines or max(r.line_no for r in hash_recs))]
 
+    cfg = config_from_exp(exp_cfg)
+    threshold = max(10, cfg.group_hash_buffer or 10)
+
     by_block: dict[int, list[ExtractedRecord]] = {}
     for rec in hash_recs:
         bi = _block_index(rec.line_no, bounds)
@@ -777,14 +814,13 @@ def finalize_records_for_blocks(
     per_block: list[ExtractedRecord] = []
     for bi in sorted(by_block):
         block_recs = sorted(by_block[bi], key=lambda r: r.line_no)
-        merged = _merge_record_list(block_recs)
-        if merged:
-            per_block.append(merged)
-
-    cfg = config_from_exp(exp_cfg)
-    if cfg.max_hash_groups > 0 and len(per_block) > cfg.max_hash_groups:
-        per_block = _cap_hash_groups(per_block, cfg.max_hash_groups, cfg)
-        per_block = [r for r in per_block if r.kind not in ("stack_trace", "trace")]
+        merged = _apply_record_key_stack_merge(block_recs, threshold, cfg)
+        if cfg.max_hash_groups > 0 and len(merged) > cfg.max_hash_groups:
+            merged = _cap_hash_groups(merged, cfg.max_hash_groups, cfg)
+            merged = [r for r in merged if r.kind not in ("stack_trace", "trace")]
+        for rec in merged:
+            rec.block_no = bi + 1
+            per_block.append(rec)
 
     return trace_recs + per_block
 
@@ -1145,6 +1181,7 @@ def extract_values_v18(
     if cfg.max_hash_groups > 0:
         records = _cap_hash_groups(records, cfg.max_hash_groups, cfg)
 
+    _remap_records_after_compaction(records, out)
     lookup = _record_lookup(records)
     for line_no, ln in enumerate(ordered, start=1):
         rid = _parse_pointer_line(ln)

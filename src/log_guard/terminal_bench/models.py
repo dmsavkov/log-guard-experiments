@@ -42,6 +42,7 @@ class TerminalBenchRunConfig(BaseModel):
     preliminary: bool = True
     dry_run: bool = False
     model: str = "gemini-3.1-flash-lite"
+    parser_model: str | None = None
     n_concurrent: int = 1
     k_attempts: int = 1
     hypotheses: list[str] = Field(default_factory=list)

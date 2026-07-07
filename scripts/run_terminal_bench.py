@@ -53,6 +53,16 @@ def main() -> None:
         default=None,
         help="Resume an in-progress Harbor job directory",
     )
+    parser.add_argument(
+        "--executor-model",
+        default="gemini-3.1-flash-lite",
+        help="Gemini model for the terminal agent (default: gemini-3.1-flash-lite)",
+    )
+    parser.add_argument(
+        "--parser-model",
+        default="gemini-3.1-flash-lite",
+        help="Model for inner distill/parser compression (default: gemini-3.1-flash-lite for v23)",
+    )
     args = parser.parse_args()
 
     tasks = [t.strip() for t in args.tasks.split(",") if t.strip()] or None
@@ -71,6 +81,8 @@ def main() -> None:
         n_concurrent=args.n_concurrent,
         k_attempts=args.k_attempts,
         resume_job_dir=args.resume_job_dir,
+        parser_model=args.parser_model,
+        executor_model=args.executor_model,
     )
     for d in run_dirs:
         logger.info("Artifacts: {}", d)

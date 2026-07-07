@@ -53,6 +53,7 @@ class LogGuardGeminiAgent(BaseAgent):
         max_iterations: int = 15,
         preliminary: bool = True,
         compress_dry_run: bool = False,
+        parser_model: str | None = None,
         **kwargs: Any,
     ):
         super().__init__(logs_dir=logs_dir, model_name=model_name, **kwargs)
@@ -61,6 +62,7 @@ class LogGuardGeminiAgent(BaseAgent):
         self._preliminary = preliminary
         self._compress_dry_run = compress_dry_run
         self._model = _resolve_model(model_name)
+        self._parser_model = _resolve_model(parser_model) if parser_model else None
         self._trajectory_path = logs_dir / "trajectory.jsonl"
         self._checkpoint_path = logs_dir / "checkpoint.json"
         self._step = 0
@@ -82,9 +84,10 @@ class LogGuardGeminiAgent(BaseAgent):
         if self._trajectory_path.exists():
             self._trajectory_path.unlink()
         logger.info(
-            "LogGuardGeminiAgent setup arch={} model={} logs={}",
+            "LogGuardGeminiAgent setup arch={} executor_model={} parser_model={} logs={}",
             self._architecture,
             self._model,
+            self._parser_model or "(default)",
             self.logs_dir,
         )
 
@@ -94,6 +97,7 @@ class LogGuardGeminiAgent(BaseAgent):
             "step": self._step,
             "architecture": self._architecture,
             "model": self._model,
+            "parser_model": self._parser_model,
             "total_input_tokens": self._total_in,
             "total_output_tokens": self._total_out,
             **(extra or {}),
@@ -120,6 +124,7 @@ class LogGuardGeminiAgent(BaseAgent):
         result = compress_terminal_stdout(
             raw,
             ARCH_V23,
+            parser_model=self._parser_model,
             preliminary=self._preliminary,
             dry_run=self._compress_dry_run,
         )

@@ -20,6 +20,22 @@ _HASH_STRIP_RE = re.compile(
     r"|\s*\[#\d+\](?:\s+[^|\n]+)?"
 )
 _BLOCK_RANGE_HEAD_RE = re.compile(r"^\[Block (\d+)-\d+\]", re.MULTILINE)
+_TRACE_KINDS = frozenset({"stack_trace", "trace"})
+
+
+def _split_even(items: list[ExtractedRecord], n: int) -> list[list[ExtractedRecord]]:
+    if not items:
+        return [[] for _ in range(max(n, 0))]
+    if n <= 1:
+        return [items]
+    chunks: list[list[ExtractedRecord]] = []
+    base, extra = divmod(len(items), n)
+    start = 0
+    for i in range(n):
+        size = base + (1 if i < extra else 0)
+        chunks.append(items[start : start + size])
+        start += size
+    return chunks
 
 
 def add_line_numbers(lines: list[str]) -> str:
@@ -221,24 +237,33 @@ def paste_block_heading_params(
     block_boundaries: list[tuple[int, int]] | None = None,
     merge_block_hashes: bool = True,
 ) -> str:
-    """Append 'Available params: …' after ### Block N or [Block N-M] markers."""
+    """Append 'Extracted Values:' after ### Block N markers."""
     if not records or block_size <= 0 and not block_boundaries:
         return distillation
 
-    bounds = block_boundaries or []
+    bounds = list(block_boundaries or [])
     if not bounds and block_size > 0:
         for start in range(0, total_lines, block_size):
             lo = start + 1
             hi = min(start + block_size, total_lines)
             bounds.append((lo, hi))
 
-    def _params_for_range(lo: int, hi: int, marker: str) -> str:
-        in_block = [r for r in records if lo <= r.line_no <= hi]
-        if not in_block:
+    hash_records = sorted(
+        [r for r in records if r.kind not in _TRACE_KINDS],
+        key=lambda r: (r.block_no, r.line_no),
+    )
+    heading_count = len(_BLOCK_HEADING_RE.findall(distillation)) or 1
+    heading_chunks = _split_even(hash_records, heading_count) if heading_count > 1 else []
+    distinct_block_nos = {r.block_no for r in hash_records if r.block_no > 0}
+    # Only trust block_no when multiple physical blocks exist (not one block with all records).
+    use_block_no = len(distinct_block_nos) > 1
+
+    def _format_records(marker: str, block_recs: list[ExtractedRecord]) -> str:
+        if not block_recs:
             return marker
         seen: set[str] = set()
         unique: list[ExtractedRecord] = []
-        for r in sorted(in_block, key=lambda x: (x.kind != "group", x.line_no)):
+        for r in block_recs:
             if r.hash_id in seen:
                 continue
             seen.add(r.hash_id)
@@ -253,13 +278,23 @@ def paste_block_heading_params(
                 lines.append(_available_params_line(rec, short_hash=short_hash, pointer_format=pointer_format))
         return "\n".join(lines)
 
+    def _records_for_heading(block_num: int, lo: int, hi: int) -> list[ExtractedRecord]:
+        if use_block_no:
+            by_block_no = [r for r in hash_records if r.block_no == block_num]
+            if by_block_no:
+                return by_block_no
+        if heading_count > 1 and heading_chunks and 1 <= block_num <= len(heading_chunks):
+            return heading_chunks[block_num - 1]
+        return [r for r in hash_records if lo <= r.line_no <= hi]
+
     def _params_for_block_num(block_num: int, marker: str) -> str:
         if block_num <= 0 or block_num > len(bounds):
             lo = (block_num - 1) * block_size + 1
             hi = min(block_num * block_size, total_lines)
         else:
             lo, hi = bounds[block_num - 1]
-        return _params_for_range(lo, hi, marker)
+        block_recs = _records_for_heading(block_num, lo, hi)
+        return _format_records(marker, block_recs)
 
     def _inject_heading(match: re.Match[str]) -> str:
         return _params_for_block_num(int(match.group(1)), match.group(0))
@@ -271,7 +306,8 @@ def paste_block_heading_params(
             block_num = (lo - 1) // block_size + 1
         if block_num is None:
             hi = int(match.group(0).split("-", 1)[-1].rstrip("]"))
-            return _params_for_range(lo, hi, match.group(0))
+            block_recs = [r for r in hash_records if lo <= r.line_no <= hi]
+            return _format_records(match.group(0), block_recs)
         return _params_for_block_num(block_num, match.group(0))
 
     out = _BLOCK_HEADING_RE.sub(_inject_heading, distillation)

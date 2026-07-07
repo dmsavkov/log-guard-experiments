@@ -22,6 +22,8 @@ def records_to_store(records: list[ExtractedRecord]) -> dict[str, Any]:
             "keys": list(rec.top_keys),
             "summary": rec.summary,
         }
+        if rec.block_no > 0:
+            entry["block_no"] = rec.block_no
         try:
             entry["value"] = json.loads(rec.stored_value)
         except json.JSONDecodeError:

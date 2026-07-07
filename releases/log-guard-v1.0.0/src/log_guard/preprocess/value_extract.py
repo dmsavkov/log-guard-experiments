@@ -42,6 +42,7 @@ class ExtractedRecord:
     stored_value: str
     original_len: int
     top_keys: list[str] = field(default_factory=list)
+    block_no: int = 0
 
 
 @dataclass

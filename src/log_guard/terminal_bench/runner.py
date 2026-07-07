@@ -30,6 +30,8 @@ def run_terminal_bench(
     n_concurrent: int = 1,
     k_attempts: int = 1,
     resume_job_dir: Path | None = None,
+    parser_model: str | None = None,
+    executor_model: str | None = None,
 ) -> list[Path]:
     """Entry point for scripts/run_terminal_bench.py."""
     archs = resolve_architectures(architecture)
@@ -44,17 +46,19 @@ def run_terminal_bench(
 
     if dry_run:
         logger.info(
-            "Terminal-Bench DRY RUN suite={} archs={} tasks={} preliminary={}",
+            "Terminal-Bench DRY RUN suite={} archs={} tasks={} preliminary={} parser_model={}",
             mode,
             archs,
             task_list,
             preliminary,
+            parser_model,
         )
         return run_dry_suite(
             architectures=archs,
             tasks=task_list,
             suite=mode,
             preliminary=preliminary,
+            parser_model=parser_model,
         )
 
     return _run_live_harbor(
@@ -65,6 +69,8 @@ def run_terminal_bench(
         n_concurrent=n_concurrent,
         k_attempts=k_attempts,
         resume_job_dir=resume_job_dir,
+        parser_model=parser_model,
+        executor_model=executor_model,
     )
 
 
@@ -77,6 +83,8 @@ def _run_live_harbor(
     n_concurrent: int,
     k_attempts: int,
     resume_job_dir: Path | None = None,
+    parser_model: str | None = None,
+    executor_model: str | None = None,
 ) -> list[Path]:
     """Live Harbor execution — requires Docker."""
     created: list[Path] = []
@@ -89,6 +97,8 @@ def _run_live_harbor(
             n_concurrent=n_concurrent,
             k_attempts=k_attempts,
             resume_job_dir=resume_job_dir,
+            parser_model=parser_model,
+            model=executor_model or "gemini-3.1-flash-lite",
         )
         created.append(run_dir)
     return created

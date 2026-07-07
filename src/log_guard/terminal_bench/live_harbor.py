@@ -65,6 +65,7 @@ async def run_live_harbor_async(
     n_concurrent: int = 1,
     k_attempts: int = 1,
     model: str = DEFAULT_MODEL,
+    parser_model: str | None = None,
     resume_job_dir: Path | None = None,
 ) -> Path:
     task_list = list(tasks) if tasks else None
@@ -95,6 +96,7 @@ async def run_live_harbor_async(
                     "preliminary": preliminary,
                     "compress_dry_run": False,
                     "max_iterations": 15,
+                    "parser_model": parser_model,
                 },
             )
         ],
@@ -107,10 +109,12 @@ async def run_live_harbor_async(
     )
 
     logger.info(
-        "Starting Harbor live job={} tasks={} arch={} n={}",
+        "Starting Harbor live job={} tasks={} arch={} executor_model={} parser_model={} n={}",
         jobs_dir / job_name,
         task_list,
         architecture,
+        model,
+        parser_model or "(default)",
         n_concurrent,
     )
     job = await Job.create(config)
@@ -125,6 +129,8 @@ async def run_live_harbor_async(
         tasks=task_list,
         preliminary=preliminary,
         live=True,
+        executor_model=model,
+        parser_model=parser_model,
         run_timestamp=job_name if job_name.endswith("Z") else None,
     )
 

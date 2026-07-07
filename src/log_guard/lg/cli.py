@@ -15,6 +15,7 @@ from log_guard.lg.reader import read_file
 from log_guard.lg.runner import merge_output, run_shell
 from log_guard.lg.stats import compute_stats, format_dashboard
 from log_guard.lg.storage import load_raw, load_values, new_run_id, save_run
+from log_guard.logging_config import configure_cli_logging
 
 HEADER_PREFIX = "LogGuard"
 
@@ -141,6 +142,7 @@ def cmd_debug(args: argparse.Namespace) -> int:
 
 
 def main(argv: list[str] | None = None) -> None:
+    configure_cli_logging()
     parser = argparse.ArgumentParser(
         prog="lg",
         description="LogGuard — compress terminal output for coding agents",

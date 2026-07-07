@@ -68,6 +68,7 @@ def compress_terminal_stdout(
     architecture: str = "v23_full_pipe_baseline_v3",
     *,
     exp_cfg: dict | None = None,
+    parser_model: str | None = None,
     preliminary: bool = True,
     dry_run: bool = False,
 ) -> CompressResult:
@@ -87,6 +88,8 @@ def compress_terminal_stdout(
         )
 
     exp_cfg = _exp_cfg_for_architecture(architecture, exp_cfg)
+    if parser_model:
+        exp_cfg = {**exp_cfg, "model": parser_model}
     sink = PhaseSink()
     session = _SinkSession(sink)
     lines = raw.splitlines()
