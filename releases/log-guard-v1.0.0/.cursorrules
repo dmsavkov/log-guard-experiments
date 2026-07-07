@@ -2,17 +2,9 @@
 
 Always prefix EVERY execution command with `lg run` (e.g., `lg run pytest`, `lg run npm install`, `lg run make`).
 
-The ONLY exceptions are simple file viewing or directory navigation which you must run natively:
-
-- `cat`, `head`, `tail`, `grep`, `sed`, `awk`
-- `cd`, `ls`, `pwd`, `echo`
-
-Do NOT guess if an output will be large. LogGuard natively bypasses compression for short outputs, so use it unconditionally for all executions.
+// - `lg run <command>`: Run and compress output of any command.
+// - `lg raw <id>`: Show full, uncompressed output by ID.
+// - `lg get <id> <n> [<m> ...]`: Print only specific tagged ([#n]) outputs with values.
+// - `lg read <file_path>`: Similar to lg run, but for a file.
 
 If a compressed summary hides critical details, retrieve the full output using `lg raw <id>` where `<id>` is shown in the `[LogGuard:<id>]` header.
-
-To extract specific tagged values from the output, use:
-
-    lg get <id> 1 3 5
-
-This returns only the `[#1]`, `[#3]`, `[#5]` tagged values.
