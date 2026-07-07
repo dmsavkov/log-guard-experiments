@@ -25,3 +25,4 @@ temp/
 .pytest_cache/
 /helpers/
 
+releases/log-guard/

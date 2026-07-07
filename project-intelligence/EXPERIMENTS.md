@@ -2,6 +2,25 @@
 
 ---
 
+## terminal_bench — Live smoke (preliminary dry-run)
+
+**Hypothesis:** Stateless v23 passive interception compresses MEDIUM/FULL single-command dumps without inner distill on SHORT steps; baseline passes raw stdout.
+
+**Setup:** `uv run python scripts/run_terminal_bench.py smoke --dry-run --arch both` — mock trajectories for `hello-world`, `broken-python`, `pandas-etl`; `trajectory.jsonl` per task.
+
+| Architecture | Mode | Compression ratio (chars) | Notes |
+| --- | --- | --- | --- |
+| `baseline_gemini` | dry_run | 1.0 | passthrough all steps |
+| `v23_full_pipe_baseline_v3` | dry_run | ~0.52 | broken-python MEDIUM 8k→2.9k; pandas-etl FULL 12k→6.2k; short steps VERY_SHORT |
+
+**Takeaway:** Preliminary loop green (pytest + CLI). Live Harbor run on `write-compressor` completed (12 steps, 2 inner distills, 0.42 char compression ratio); task reward 0.0 (agent did not solve). Full 3-task smoke running.
+
+| Run | Mode | Task | Steps | Compression | Passed |
+| --- | --- | --- | --- | --- | --- |
+| `20260706T213843Z` | live | write-compressor | 12 | 16842→7029 (0.42) | no |
+
+---
+
 ## v0.1 — Original four pipelines
 
 | ID              | Judge /15 |

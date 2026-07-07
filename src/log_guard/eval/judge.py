@@ -5,7 +5,7 @@ from log_guard.genai import (
     generate_json,
 )
 from log_guard.session import ExperimentSession
-from prompts import log_evaluator
+from log_guard.prompts_distill import log_evaluator
 
 
 def run_judge(

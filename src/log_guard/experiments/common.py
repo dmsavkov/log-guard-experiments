@@ -8,7 +8,7 @@ from log_guard.genai import DEFAULT_JUDGE_MODEL, generate_text as google_generat
 from log_guard.log_prep import file_sha256, load_gold
 from log_guard import ollama_client
 from log_guard.session import DATA_GOLD, DATA_RAW, ExperimentSession
-from prompts import distiller_system
+from log_guard.prompts_distill import distiller_system
 
 _exp_cfg_ctx: ContextVar[dict | None] = ContextVar("log_guard_exp_cfg", default=None)
 

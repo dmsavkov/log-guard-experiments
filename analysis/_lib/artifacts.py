@@ -61,6 +61,15 @@ def infer_path_fields(run_dir: Path, results_root: Path) -> dict[str, str]:
     parts = rel.parts
     ts_re = re.compile(r"^\d{8}T\d{6}Z$")
     eval_id = ""
+    # terminal_bench/{suite}/{experiment}/{timestamp}
+    if len(parts) >= 4 and parts[0] == "terminal_bench" and ts_re.match(parts[3]):
+        return {
+            "run_dir": str(rel).replace("\\", "/"),
+            "topic": parts[0],
+            "experiment": parts[2],
+            "run_timestamp": parts[3],
+            "eval_id": parts[1],
+        }
     # multi_eval/{suite}/{experiment}/{timestamp}
     if len(parts) >= 2 and parts[0] == "multi_eval":
         topic = f"{parts[0]}/{parts[1]}"

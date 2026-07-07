@@ -1,0 +1,150 @@
+"""Programmatic Harbor execution with resume support."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import os
+import sys
+from datetime import UTC, datetime
+from pathlib import Path
+
+from dotenv import load_dotenv
+from loguru import logger
+
+from harbor.models.environment_type import EnvironmentType
+from harbor.job import Job
+from harbor.models.job.config import DatasetConfig, JobConfig
+from harbor.models.trial.config import AgentConfig, EnvironmentConfig
+from log_guard.session import RESULTS_ROOT
+from log_guard.terminal_bench.constants import ARCH_V23, TB_DATASET
+from log_guard.terminal_bench.harvest import harvest_harbor_job
+
+load_dotenv()
+
+# TB 2.1 package uses org/task names; spec smoke tasks are not in this dataset.
+LIVE_SMOKE_TASKS: tuple[str, ...] = (
+    "terminal-bench/write-compressor",
+    "terminal-bench/build-cython-ext",
+    "terminal-bench/regex-log",
+)
+
+AGENT_IMPORT = "log_guard.terminal_bench.agent:LogGuardGeminiAgent"
+DEFAULT_MODEL = "gemini-3.1-flash-lite"
+
+
+def _agent_env() -> dict[str, str]:
+    env: dict[str, str] = {}
+    for key in ("GOOGLE_API_KEY", "GOOGLE_API_KEY2", "GEMINI_API_KEY"):
+        val = os.environ.get(key, "").strip()
+        if val:
+            env[key] = val
+    return env
+
+
+def _harbor_jobs_root(suite: str, architecture: str) -> Path:
+    return RESULTS_ROOT / "terminal_bench" / "_harbor_jobs" / suite / architecture
+
+
+def _resolve_resume_job_dir(
+    *,
+    resume_job_dir: Path | None,
+) -> Path | None:
+    """Resume only when explicitly requested (avoids reusing finished jobs)."""
+    if resume_job_dir and resume_job_dir.is_dir():
+        return resume_job_dir.resolve()
+    return None
+
+
+async def run_live_harbor_async(
+    *,
+    suite: str = "smoke",
+    architecture: str = ARCH_V23,
+    tasks: list[str] | None = None,
+    preliminary: bool = True,
+    n_concurrent: int = 1,
+    k_attempts: int = 1,
+    model: str = DEFAULT_MODEL,
+    resume_job_dir: Path | None = None,
+) -> Path:
+    task_list = list(tasks) if tasks else None
+    jobs_dir = _harbor_jobs_root(suite, architecture)
+
+    existing = _resolve_resume_job_dir(resume_job_dir=resume_job_dir)
+    if existing:
+        jobs_dir = existing.parent
+        job_name = existing.name
+    else:
+        job_name = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+
+    config = JobConfig(
+        job_name=job_name,
+        jobs_dir=jobs_dir,
+        n_attempts=k_attempts,
+        n_concurrent_trials=n_concurrent,
+        quiet=False,
+        debug=False,
+        environment=EnvironmentConfig(type=EnvironmentType.DOCKER),
+        agents=[
+            AgentConfig(
+                import_path=AGENT_IMPORT,
+                model_name=model,
+                env=_agent_env(),
+                kwargs={
+                    "architecture": architecture,
+                    "preliminary": preliminary,
+                    "compress_dry_run": False,
+                    "max_iterations": 15,
+                },
+            )
+        ],
+        datasets=[
+            DatasetConfig(
+                name=TB_DATASET,
+                task_names=task_list,
+            )
+        ],
+    )
+
+    logger.info(
+        "Starting Harbor live job={} tasks={} arch={} n={}",
+        jobs_dir / job_name,
+        task_list,
+        architecture,
+        n_concurrent,
+    )
+    job = await Job.create(config)
+    result = await job.run()
+    logger.info("Harbor job finished: {}", result.stats)
+
+    job_dir = jobs_dir / job_name
+    run_dir = harvest_harbor_job(
+        job_dir=job_dir,
+        architecture=architecture,
+        suite=suite,
+        tasks=task_list,
+        preliminary=preliminary,
+        live=True,
+        run_timestamp=job_name if job_name.endswith("Z") else None,
+    )
+
+    latest_ckpt = RESULTS_ROOT / "terminal_bench" / suite / architecture / "latest_checkpoint.json"
+    latest_ckpt.parent.mkdir(parents=True, exist_ok=True)
+    latest_ckpt.write_text(
+        json.dumps(
+            {
+                "harbor_job_dir": str(job_dir.resolve()).replace("\\", "/"),
+                "run_dir": str(run_dir.relative_to(RESULTS_ROOT)).replace("\\", "/"),
+                "updated_at": datetime.now(UTC).isoformat(),
+            },
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
+    return run_dir
+
+
+def run_live_harbor(**kwargs) -> Path:
+    if sys.platform == "win32":
+        return asyncio.run(run_live_harbor_async(**kwargs), loop_factory=asyncio.ProactorEventLoop)
+    return asyncio.run(run_live_harbor_async(**kwargs))

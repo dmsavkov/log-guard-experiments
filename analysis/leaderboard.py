@@ -18,6 +18,7 @@ from loguru import logger
 
 from analysis._lib.artifacts import DEFAULT_RESULTS_ROOT, discover_run_dirs, load_run
 from analysis._lib.metrics import leaderboard_row
+from analysis._lib.terminal_bench_metrics import is_terminal_bench_run, terminal_bench_row
 from analysis._lib.paths import ANALYSIS_DIR, LEADERBOARD_CSV, PLOTS_DIR, PROJECT_ROOT
 from analysis._lib.plots import write_comparison_plots
 from analysis._lib.project_config import (
@@ -61,6 +62,21 @@ def build_leaderboard(
         if not isinstance(phases, dict):
             logger.warning("Incomplete run (no phases): {}", run.rel_path)
             continue
+
+        if is_terminal_bench_run(run.metrics):
+            rows.append(
+                terminal_bench_row(
+                    topic=run.topic,
+                    experiment=run.experiment,
+                    run_timestamp=run.run_timestamp,
+                    run_dir=run.rel_path,
+                    config=run.config,
+                    metrics=run.metrics,
+                    last_updated=last_updated,
+                )
+            )
+            continue
+
         judge = phases.get("judge")
         if not isinstance(judge, dict) or judge.get("overall_score") is None:
             logger.warning("Incomplete run (no judge overall_score): {}", run.rel_path)
@@ -91,8 +107,13 @@ def build_leaderboard(
         if pd.api.types.is_numeric_dtype(df[col]):
             df[col] = df[col].round(2)
 
-    sort_cols = [c for c in (PRIMARY_RANKING_METRIC, "run_timestamp") if c in df.columns]
-    return df.sort_values(by=sort_cols, ascending=[False, False], na_position="last")
+    sort_cols = [c for c in (PRIMARY_RANKING_METRIC, "tb_resolution_rate", "run_timestamp") if c in df.columns]
+    if not sort_cols:
+        return df
+    ascending = [False] * len(sort_cols)
+    if "run_timestamp" in sort_cols:
+        ascending[sort_cols.index("run_timestamp")] = False
+    return df.sort_values(by=sort_cols, ascending=ascending, na_position="last")
 
 
 def update_leaderboard(
@@ -168,16 +189,31 @@ def main() -> None:
     )
 
     if not df.empty:
-        metric = LOG_GUARD_CONFIG.primary_ranking_metric
-        best = df.sort_values(by=metric, ascending=False, na_position="last").iloc[0]
-        logger.info(
-            "Best run: {} {}={}/15 verdict={} ({})",
-            best.get("experiment"),
-            metric,
-            best.get(metric),
-            best.get("judge_verdict"),
-            best.get("run_dir"),
+        metric = (
+            "tb_resolution_rate"
+            if args.topic == "terminal_bench" and "tb_resolution_rate" in df.columns
+            else LOG_GUARD_CONFIG.primary_ranking_metric
         )
+        if metric in df.columns:
+            best = df.sort_values(by=metric, ascending=False, na_position="last").iloc[0]
+            logger.info(
+                "Best run: {} {}={} ({})",
+                best.get("experiment"),
+                metric,
+                best.get(metric),
+                best.get("run_dir"),
+            )
+        elif "judge_overall_score" in df.columns:
+            metric = LOG_GUARD_CONFIG.primary_ranking_metric
+            best = df.sort_values(by=metric, ascending=False, na_position="last").iloc[0]
+            logger.info(
+                "Best run: {} {}={}/15 verdict={} ({})",
+                best.get("experiment"),
+                metric,
+                best.get(metric),
+                best.get("judge_verdict"),
+                best.get("run_dir"),
+            )
         if "score_above_threshold" in df.columns:
             above = df[df["score_above_threshold"] == True]  # noqa: E712
             logger.info(

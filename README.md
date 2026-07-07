@@ -8,16 +8,94 @@ LogGuard compresses large noisy logs (Kaggle ML, syslog, CI/CD, AWS) into dense 
 
 ## Quick Start
 
+**Requirements:** Python 3.13.x (`>=3.13.5,<3.14`). Requires [uv](https://docs.astral.sh/uv/).
+
+### Install `lg` (recommended — monorepo root)
+
 ```bash
+git clone <repo>
+cd log-guard
+uv sync --group dev
+```
+
+Verify:
+
+```bash
+uv run lg run echo hello
+# [LogGuard:abcd]
+# hello
+```
+
+### Install standalone release (recommended for agent projects)
+
+```bash
+cd releases/log-guard-v1.0.0
 uv sync
+uv run lg run echo hello
+# [LogGuard:abcd]
+```
+
+Production-only package: v3 pipeline + `lg` CLI. No experiment harness. See [`releases/log-guard-v1.0.0/README.md`](releases/log-guard-v1.0.0/README.md).
+
+### Install via legacy release wrapper (editable path dep)
+
+Deprecated — use `releases/log-guard-v1.0.0` instead.
+
+```bash
+cd releases/log-guard
+uv sync
+uv run lg run echo hello
+```
+
+On Unix: `releases/log-guard/.venv/bin/lg run --dry-run uv run pytest -q`
+
+Optional: `GOOGLE_API_KEY` in `.env` for live Gemini distill. Use `--dry-run` to skip the LLM.
+
+```bash
+uv run lg run --dry-run pytest -q
+uv run lg raw <id>
+```
+
+### Experiment runner (research CLI)
+
+```bash
 export GOOGLE_API_KEY="your_api_key_here"
 
-# Dry-run (no LLM); defaults to eval 10 + linux
 uv run python -m log_guard.cli v23_full_pipe_baseline_v3 --dry-run
-
-# Full pipeline with distillation + judge
 uv run python -m log_guard.cli v23_full_pipe_baseline_v3
 ```
+
+### lg CLI
+
+| Command | Description |
+|---------|-------------|
+| `lg run <cmd...>` | Run shell command, compress stdout, print `[LogGuard:<id>]` + summary |
+| `lg read <file>` | Compress a log file |
+| `lg raw <id>` | Dump original uncompressed output |
+| `lg get <id> <hashes...>` | Extract `[#N]` values from a prior run |
+| `lg stats` | Session compression dashboard |
+| `lg history` | Recent runs with preview and compression ratio |
+| `lg debug <id> [file]` | List or print per-stage intermediate files |
+
+Agent rules template: [`releases/log-guard-v1.0.0/.cursorrules`](releases/log-guard-v1.0.0/.cursorrules).
+
+### Testing
+
+```bash
+uv run pytest tests/lg/ -q          # lg CLI + pipeline tests
+uv run pytest -q                    # full suite
+```
+
+**`--golden-update`** — optional pytest flag (see [`tests/conftest.py`](tests/conftest.py)). When passed, golden snapshot tests **write** the current pipeline output to `tests/golden/` instead of comparing against it. Use after intentional pipeline changes:
+
+```bash
+uv run pytest tests/lg/test_v23_golden_dry.py --golden-update
+uv run pytest tests/test_golden_snapshots.py --golden-update
+```
+
+Without the flag, those tests **byte-compare** output to committed reference files and fail on any drift.
+
+Self-contained release: [`releases/log-guard-v1.0.0/`](releases/log-guard-v1.0.0/).
 
 ## Project knowledge
 
@@ -38,6 +116,7 @@ All invariants and experiment history live in [`project-intelligence/`](project-
 
 ## Layout
 
+- `src/log_guard/lg/` — agent CLI (`lg run`, storage, passthrough)
 - `src/log_guard/preprocess/` — deterministic stages  
 - `src/log_guard/experiments/` — orchestrators (`compression_v023.py`, …)  
 - `experiments/registry.py` — experiment configs  

@@ -21,7 +21,7 @@ from log_guard.preprocess.value_extract_v18 import extract_values_v18, stats_dic
 from log_guard.preprocess.value_paste import apply_paste_strategy, build_block_payload
 from log_guard.preprocess.value_store import save_extracted_values_json
 from log_guard.session import ExperimentSession
-from prompts import distiller_stream_noun, distiller_system
+from log_guard.prompts_distill import distiller_stream_noun, distiller_system
 
 _PROMPTS = {
     "default": distiller_system,

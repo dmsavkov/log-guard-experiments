@@ -2240,41 +2240,9 @@ def _v22_experiments() -> dict[str, dict]:
 
 def _v23_experiments() -> dict[str, dict]:
     """v0.23 length-routing validation suite (four-tier pipe + strict extract gating)."""
-    from log_guard.preprocess.chars_v22_config import baseline_v2_exp_cfg
+    from log_guard.lg.v23_config import build_v23_base_cfg, build_v23_full_pipe_baseline_v3_cfg
 
-    _base = {
-        **_COMMON,
-        "topic": "v0.23",
-        "model": DEFAULT_DISTILL_MODEL,
-        "backend": "google",
-        "temperature": 0.2,
-        "skip_filter": True,
-        "prompt_key": "stream_noun",
-        "length_route_v23": True,
-        **CharsV22Config.baseline().to_exp_cfg(),
-        "stacktrace_mode": "schema_det_telegraphic",
-        "stacktrace_extended_patterns": True,
-        "preserve_trace_markers": True,
-        "value_extract": True,
-        "extract_mode": "exhaustive_total",
-        "extract_dict": True,
-        "extract_list": True,
-        "extract_tuple": True,
-        "extract_kv": True,
-        "extract_tensor": True,
-        "extract_entropy": True,
-        "block_size": 300,
-        "group_hash_buffer": 10,
-        "short_hash": True,
-        "pointer_format": "bracket",
-        "extract_line_remove": True,
-        "ignore_hash_prompt": True,
-        "paste_strategy": "block_heading_params",
-        "payload_mode": "ghost_projection",
-        "frequent_only_rle": True,
-        "drain_slug_masks": True,
-        "drain_max_children": 10,
-    }
+    _base = build_v23_base_cfg()
     return {
         "v23_short_baseline": {
             **_base,
@@ -2343,11 +2311,7 @@ def _v23_experiments() -> dict[str, dict]:
             "hypotheses": ["SHORT + forced full LLM on 3.8k log — cost vs context tradeoff."],
         },
         "v23_full_pipe_baseline_v3": {
-            **_base,
-            **baseline_v2_exp_cfg(),
-            "entropy_delete": True,
-            "paste_strategy": "block_heading_params",
-            "prompt_key": "stream_noun",
+            **build_v23_full_pipe_baseline_v3_cfg(),
             "hypotheses": [
                 "Pipeline v3: v2 baseline + 1500/3k/10k routing + entropy delete + inplace drain masks.",
             ],
