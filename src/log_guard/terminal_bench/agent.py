@@ -197,15 +197,16 @@ class LogGuardGeminiAgent(BaseAgent):
         ]
         self._write_checkpoint(status="started", extra={"instruction_chars": len(instruction)})
 
-        def _is_rate_limit(exc: BaseException) -> bool:
-            # We catch 429 RESOURCE_EXHAUSTED specifically
-            return "429" in str(exc)
+        def _is_retryable(exc: BaseException) -> bool:
+            msg = str(exc)
+            # 429 quota, 500/503 transient backend errors (common under concurrent gemma load).
+            return any(code in msg for code in ("429", "500", "503"))
 
         @retry(
-            retry=retry_if_exception(_is_rate_limit),
-            stop=stop_after_attempt(10), # Try up to 10 times
-            wait=wait_exponential(multiplier=2, min=4, max=30), # Cap sleep at 30 seconds
-            reraise=True
+            retry=retry_if_exception(_is_retryable),
+            stop=stop_after_attempt(10),
+            wait=wait_exponential(multiplier=2, min=4, max=30),
+            reraise=True,
         )
         def _generate():
             return client.models.generate_content(
@@ -214,53 +215,56 @@ class LogGuardGeminiAgent(BaseAgent):
                 config=config,
             )
 
-        for iteration in range(1, self._max_iterations + 1):
-            response = _generate()
-            usage = response.usage_metadata
-            if usage:
-                self._total_in += int(usage.prompt_token_count or 0)
-                self._total_out += int(usage.candidates_token_count or 0)
+        try:
+            for iteration in range(1, self._max_iterations + 1):
+                response = _generate()
+                usage = response.usage_metadata
+                if usage:
+                    self._total_in += int(usage.prompt_token_count or 0)
+                    self._total_out += int(usage.candidates_token_count or 0)
 
-            parts = response.candidates[0].content.parts if response.candidates else []
-            function_calls = [p for p in parts if p.function_call]
+                parts = response.candidates[0].content.parts if response.candidates else []
+                function_calls = [p for p in parts if p.function_call]
 
-            if not function_calls:
-                text = _strip_thoughts(response.text or "")
-                self._write_checkpoint(status="completed", extra={"final_text": text[:500]})
-                break
+                if not function_calls:
+                    text = _strip_thoughts(response.text or "")
+                    self._write_checkpoint(status="completed", extra={"final_text": text[:500]})
+                    break
 
-            # Preserve full model parts (incl. thought_signature) for Gemini thinking+tools.
-            contents.append(response.candidates[0].content)
+                # Preserve full model parts (incl. thought_signature) for thinking+tools.
+                contents.append(response.candidates[0].content)
 
-            response_parts: list[types.Part] = []
-            for part in function_calls:
-                fc = part.function_call
-                if not fc or fc.name != "execute_bash_command":
-                    continue
-                args = dict(fc.args or {})
-                command = str(args.get("command", "")).strip()
-                if not command:
-                    continue
-                step = await self._run_bash(environment, command)
-                response_parts.append(
-                    types.Part(
-                        function_response=types.FunctionResponse(
-                            name="execute_bash_command",
-                            response={"output": step.compressed_stdout},
+                response_parts: list[types.Part] = []
+                for part in function_calls:
+                    fc = part.function_call
+                    if not fc or fc.name != "execute_bash_command":
+                        continue
+                    args = dict(fc.args or {})
+                    command = str(args.get("command", "")).strip()
+                    if not command:
+                        continue
+                    step = await self._run_bash(environment, command)
+                    response_parts.append(
+                        types.Part(
+                            function_response=types.FunctionResponse(
+                                name="execute_bash_command",
+                                response={"output": step.compressed_stdout},
+                            )
                         )
                     )
-                )
 
-            if not response_parts:
-                break
+                if not response_parts:
+                    break
 
-            contents.append(types.Content(role="user", parts=response_parts))
-            self._write_checkpoint(status="running", extra={"iteration": iteration})
-
-        context.n_input_tokens = self._total_in
-        context.n_output_tokens = self._total_out
-        context.metadata = {
-            "architecture": self._architecture,
-            "steps": self._step,
-            "trajectory_path": str(self._trajectory_path),
-        }
+                contents.append(types.Content(role="user", parts=response_parts))
+                self._write_checkpoint(status="running", extra={"iteration": iteration})
+        finally:
+            context.n_input_tokens = self._total_in
+            context.n_output_tokens = self._total_out
+            context.metadata = {
+                "architecture": self._architecture,
+                "steps": self._step,
+                "trajectory_path": str(self._trajectory_path),
+                "executor_model": self._model,
+                "parser_model": self._parser_model,
+            }
