@@ -142,16 +142,26 @@ def compress_for_lg(
             extracted_lines=stages.extracted_lines,
             block_boundaries=stages.block_boundaries,
         )
-        max_retries = 3 if preliminary else 10
+        max_retries = 3
         user_prefix = _build_user_prefix(exp_cfg)
-        distilled, tokens, _ms = distill_with_retries(
-            model=exp_cfg["model"],
-            system=_resolve_prompt(exp_cfg),
-            user=f"{user_prefix}\n\n{stages.payload}",
-            temperature=float(exp_cfg.get("temperature", 0.2)),
-            max_retries=max_retries,
-        )
-        out = assemble_output(distilled, **asm)
+        try:
+            distilled, tokens, _ms = distill_with_retries(
+                model=exp_cfg["model"],
+                system=_resolve_prompt(exp_cfg),
+                user=f"{user_prefix}\n\n{stages.payload}",
+                temperature=float(exp_cfg.get("temperature", 0.2)),
+                max_retries=max_retries,
+            )
+            out = assemble_output(distilled, **asm)
+        except Exception as exc:
+            logger.warning("Distill failed after {} retries, returning unsummarized: {}", max_retries, exc)
+            out = assemble_output(stages.payload, **asm)
+            tokens = None
+            distill_called = False
+            session.record_phase("distill", {"failed": True, "error": str(exc)})
+            session.save_distillation(out)
+            session.save_phases_json()
+            return _result(session, out, raw_chars, t0, distill_called=False)
         session.save_distillation(out)
         session.record_phase(
             "distill",

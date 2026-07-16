@@ -30,9 +30,9 @@ def test_brackets_stripped_not_dropped():
 
 
 def test_rle_multiplier_preserved():
-    lines = ["[×12] some template line"]
+    lines = ["[x12] some template line"]
     out, _ = mid_char_clean_lines(lines, {}, post_extract=True)
-    assert "[×12]" in out[0]
+    assert "[x12]" in out[0]
 
 
 def test_slug_markers_preserved_post_extract():

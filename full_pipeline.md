@@ -40,13 +40,11 @@ Executed conditionally if `skip_soft_clean` is false.
 
 ## 3. Phase 2: Stacktrace Extract (`stacktrace_extract.py`)
 
-- **Pytest Blocks:** Extracts failure blocks (`pytest: <test_name>`), keeping schemas in out-of-band records.
-- **Warning Truncation:** Strips prefixes from `\b(WARNING|WARN|UserWarning|FutureWarning)\b`. Truncates pure messages exceeding 60 characters with `...`.
-- **Traceback Capture:** Matches `^={1,3}\s*Stack Trace (\d+)\s*={1,3}\s*$`, `Traceback\s*\(most recent call last\)`, or inline exception names.
-- **Parsing & Segmentation:** 
-  - **Primary:** Dictionary extraction on first + last frames only (skipping middle frames).
-  - **Fallback:** If dictionary extraction fails, falls back to `type + message + filtered close-lines`.
-- **Replacement:** Removes the multi-line traceback and replaces it with a deterministic pointer: `[T<id>] Type: Message @ File:Line`. The full trace is stored out-of-band.
+- **Pytest Blocks:** Extracts failure blocks; payload line is full telegraphic `pytest_failure: name | @file:line | > assert …`.
+- **Warning handling:** moved to Phase 2b (`warning_handling.py`) after trace on lg full_pipe — not truncated inside stacktrace when `truncate_warnings=False`.
+- **Traceback Capture:** Matches stack trace headers and inline exceptions.
+- **Frame selection:** first user frame + last user frame + final raise site (max 3); telegraphic chain uses `U:` / `L:` labels.
+- **Replacement:** `[T<id>] Type` in payload; full telegraphic in out-of-band records.
 
 ---
 

@@ -67,6 +67,54 @@ async def run_live_harbor_async(
     model: str = DEFAULT_MODEL,
     parser_model: str | None = None,
     resume_job_dir: Path | None = None,
+    max_job_retries: int = 3,
+    retry_wait_sec: int = 60,
+) -> Path:
+    last_exc: BaseException | None = None
+    for attempt in range(1, max_job_retries + 1):
+        try:
+            return await _run_live_harbor_once(
+                suite=suite,
+                architecture=architecture,
+                tasks=tasks,
+                preliminary=preliminary,
+                n_concurrent=n_concurrent,
+                k_attempts=k_attempts,
+                model=model,
+                parser_model=parser_model,
+                resume_job_dir=resume_job_dir,
+            )
+        except Exception as exc:
+            last_exc = exc
+            msg = str(exc).lower()
+            retryable = any(
+                token in msg
+                for token in ("apierror", "500", "503", "400", "429", "internal", "unavailable")
+            )
+            if not retryable or attempt >= max_job_retries:
+                raise
+            logger.warning(
+                "Harbor job failed (attempt {}/{}): {} — waiting {}s",
+                attempt,
+                max_job_retries,
+                exc,
+                retry_wait_sec,
+            )
+            await asyncio.sleep(retry_wait_sec)
+    raise RuntimeError("Harbor job failed") from last_exc
+
+
+async def _run_live_harbor_once(
+    *,
+    suite: str = "smoke",
+    architecture: str = ARCH_V23,
+    tasks: list[str] | None = None,
+    preliminary: bool = True,
+    n_concurrent: int = 1,
+    k_attempts: int = 1,
+    model: str = DEFAULT_MODEL,
+    parser_model: str | None = None,
+    resume_job_dir: Path | None = None,
 ) -> Path:
     task_list = list(tasks) if tasks else None
     jobs_dir = _harbor_jobs_root(suite, architecture)

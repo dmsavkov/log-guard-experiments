@@ -32,7 +32,9 @@ def build_v23_base_cfg() -> dict:
         "extract_kv": True,
         "extract_tensor": True,
         "extract_entropy": True,
-        "block_size": 300,
+        "block_size": 0,
+        "block_mode": "chars",
+        "block_char_budget": 15000,
         "group_hash_buffer": 10,
         "short_hash": True,
         "pointer_format": "bracket",
@@ -43,6 +45,8 @@ def build_v23_base_cfg() -> dict:
         "frequent_only_rle": True,
         "drain_slug_masks": True,
         "drain_max_children": 10,
+        "warning_extract": False,
+        "skip_warning_extract": True,
     }
 
 
@@ -54,4 +58,7 @@ def build_v23_full_pipe_baseline_v3_cfg() -> dict:
         "entropy_delete": True,
         "paste_strategy": "block_heading_params",
         "prompt_key": "stream_noun",
+        "truncate_warnings": False,
+        "warning_extract": True,
+        "skip_warning_extract": False,
     }

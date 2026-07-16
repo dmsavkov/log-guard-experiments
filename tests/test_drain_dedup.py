@@ -17,7 +17,7 @@ def test_drain_rle_collapses_repeats():
     ]
     payload, stats = build_drain_dedup_payload(lines, {}, temporal_stripped=False)
     assert stats.run_length_merged >= 2
-    assert "[×3]" in payload
+    assert "[x3]" in payload
     assert stats.output_lines <= stats.input_lines
 
 
@@ -31,9 +31,9 @@ def test_frequent_only_no_x1_tax():
     payload, _ = build_drain_dedup_payload(
         lines, {"frequent_only_rle": True}, temporal_stripped=False
     )
-    assert "[×1]" not in payload
+    assert "[x1]" not in payload
     assert "Server connection opened" in payload
-    assert "[×2]" in payload
+    assert "[x2]" in payload
 
 
 def test_frequent_only_raw_singles_in_timeline():
@@ -45,7 +45,7 @@ def test_frequent_only_raw_singles_in_timeline():
     assert raw_kept >= 2
     assert rle_blocks == 1
     assert merged == 1
-    assert any("gamma" in t for t in timeline) or "[×2]" in " ".join(timeline)
+    assert any("gamma" in t for t in timeline) or "[x2]" in " ".join(timeline)
 
 
 def test_template_jaccard_merge_unions_similar():

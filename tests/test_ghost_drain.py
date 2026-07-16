@@ -22,7 +22,7 @@ def test_no_x1_emission():
     timeline, _, _, _ = build_drain_rle_timeline(
         lines, cids, clusters, frequent_only_rle=True
     )
-    assert not any(ln.startswith("[×1]") for ln in timeline)
+    assert not any(ln.startswith("[x1]") for ln in timeline)
 
 
 def test_duplicate_collapse():
@@ -32,7 +32,7 @@ def test_duplicate_collapse():
         lines, cids, clusters, frequent_only_rle=True
     )
     assert merged >= 2
-    assert any(ln.startswith("[×") for ln in timeline)
+    assert any(ln.startswith("[x") for ln in timeline)
 
 
 def test_sequence_collapse():
@@ -42,7 +42,7 @@ def test_sequence_collapse():
         {**_cfg(), "sequence_collapse": True, "sequence_max_pattern_len": 2},
     )
     assert stats.sequence_collapse is not None
-    assert "[×" in payload or "A event" in payload
+    assert "[x" in payload or "A event" in payload
 
 
 def test_drain_preserves_tags():

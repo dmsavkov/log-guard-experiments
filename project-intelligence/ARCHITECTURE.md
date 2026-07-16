@@ -4,15 +4,23 @@
 - **CLI default eval:** no `--eval-id` → run `10` and `linux`.
 - **Results path:** `results/<topic>/<exp_id>/<eval_id>/<UTC_timestamp>/`.
 - **Artifacts (always):** `config.json`, `metrics.json`, `distillation.md` (incl. dry-run), `intermediate/01…08_*.txt`.
-- **Pipeline order:** soft → trace → KV extract (FULL) → mid bracket-strip → inplace sanitize → ghost → distill → assemble.
+- **Pipeline order (full_pipe):** soft → trace → **warning_extract** → KV extract (FULL) → mid bracket-strip → inplace sanitize → ghost → distill → assemble.
 - **Routing (>3k vs ≤3k):** `needs_inplace_sanitize` on MEDIUM/FULL/legacy GHOST_ONLY+; ghost on **all** routes (severe cluster mask); ≤3k logs skip inplace, ghost-only compression.
-- **Inplace sanitize (`inplace_sanitize.py`):** delete (not mask) hosts, IPs, timestamps, hex, `\b\d{5,}\b`; strip `[]{}()` chars; preserve `[T#]`, `[#N]`, `[×N]`.
+- **Inplace sanitize (`inplace_sanitize.py`):** delete (not mask) hosts, IPs, timestamps, hex, `\b\d{5,}\b`; strip `[]{}()` chars; preserve `[T#]`, `[#N]`, `[xN]`.
 - **Ghost cluster copy:** mask hostnames → `HOST` token **before** punct strip; delete all digits; RLE on **original** lines.
-- **Ghost timeline:** single-line `[×N]` RLE first; then shortest multi-line `Sequence:` (pairs→triples→…).
+- **Ghost timeline:** single-line `[xN]` RLE first; then shortest multi-line `[xN] Seq:` (pairs→triples→…).
+- **Block chunking (v23 default):** `block_mode=chars`, `block_char_budget=15000`, `block_size=0` — line-safe char budgets via `chunk_line_boundaries`.
 - **Trace payload:** `[TN] ErrorType` only; reinjection **replaces** placeholder line (no duplicate).
 - **KV:** max 10 groups total; `finalize_records_for_blocks` → one merged hash per block; `merge_block_hashes=True` on `block_heading_params` paste.
 - **No drain-KV merge** on v2/v3 baselines (inplace deletes replace mask extraction).
 - **Mid post-extract:** strip `[]{}()` + box/emoji only; **never** drop lines.
 - **Summarizer:** preserve `[T#]` only; `block_heading_params` appends single merged `Extracted Values:` per `### Block N`.
 - **Terminal-Bench (live):** `results/terminal_bench/<suite>/<architecture>/<UTC_timestamp>/`; one `trajectory.jsonl` per task under `intermediate/<task>/`; stateless `compress_terminal_stdout()` after each bash step; dry-run via `scripts/run_terminal_bench.py smoke --dry-run`.
-- **lg CLI (`log_guard.lg`):** agent-facing `lg run|read|raw|get|stats|history|debug`; header `[LogGuard:xxxx]`; storage at `~/.logguard/runs/<id>/` with `intermediate/` debug snapshots; production release at `releases/log-guard-v1.0.0/` (v3 engine only, no experiment harness).
+- **lg CLI (`log_guard.lg`):** agent-facing `lg run|read|raw|get|stats|history|debug`; header `[LogGuard:xxxx]`; storage at `~/.logguard/<id>/` (`raw.txt`, `lg`, `values.json`, `meta.json`, `intermediate/`); `LOGGUARD_HOME` override; telemetry at `~/.logguard/telemetry.jsonl`.
+- **lg raw hint:** append `[full log ~/…/raw.txt]` only when track ≠ passthrough AND (`len(raw) > len(compressed) + 150` OR `distill_called`); path uses `~` not absolute home.
+- **lg tracks (pre-pipeline router):** `passthrough` (expanded prefixes + `dir`/`Get-ChildItem`/`fd`/`git ls-files`) → `simple_green` only; `daemon_warn` (uvicorn/vim/less/…) → instant warning exit 2; `pytest_native` → native spawn once (exit 0 compact summary, exit ≠0 full pipe); `rtk_lossless` / `rtk_fast` → **single** `rtk` spawn with `RTK_TEE_DIR=<run_dir>` → rename `*.log` to `raw.txt`, strip RTK `[full output:…]` hints; `full_pipe` → v23 stages (compound/`--shell` always full_pipe). **Pytest never uses RTK.** `cli.py` does not pre-spawn; `execute_run` resolves track then spawns once.
+- **lg soft clean split:** `simple_green` (ANSI/progress/box) on all tracks; full `soft_clean_v22` only on `full_pipe`.
+- **Warning extract (lg full_pipe):** after trace, before mid clean — `[xN]` prefix only when count > 1; 160–200 char cap with file:line; stacktrace phase does not truncate warnings when `truncate_warnings=False`.
+- **Trace frames (telegraphic):** first user + last user + final frame (max 3); `U:`/`L:` path:line only (no `in func`); `<attrs>` shorthand for attrs-generated frames; pytest failures emit full `pytest_failure: … | @file:line | > assert …` in payload.
+- **lg distill retries:** max **3**, then return unsummarized assembled payload. **Terminal-Bench:** inner distill **16** retries; Harbor live job **3-strike** / 60s wait on API/infra errors.
+- **RTK integration:** vendored binary under `vendor/rtk/`; config `src/log_guard/lg/tracks.toml`; no `rtk-` id prefixes; no global PreToolUse hook.

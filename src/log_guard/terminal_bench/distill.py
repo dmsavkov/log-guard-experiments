@@ -26,9 +26,9 @@ def _api_keys() -> list[str]:
     return keys
 
 
-def _is_rate_limit(exc: BaseException) -> bool:
+def _is_retryable(exc: BaseException) -> bool:
     msg = str(exc).lower()
-    return "429" in msg or "resource exhausted" in msg or "rate" in msg
+    return any(code in msg for code in ("429", "500", "503", "400", "resource exhausted", "rate"))
 
 
 def get_rotating_client(*, key_index: int = 0) -> tuple[genai.Client, int]:
@@ -68,7 +68,7 @@ def distill_with_retries(
     last_error: Exception | None = None
 
     @retry(
-        retry=retry_if_exception(_is_rate_limit),
+        retry=retry_if_exception(_is_retryable),
         stop=stop_after_attempt(max_retries),
         wait=wait_exponential(multiplier=1, min=2, max=60),
         reraise=True,
@@ -91,7 +91,7 @@ def distill_with_retries(
             )
         except Exception as exc:
             last_error = exc
-            if _is_rate_limit(exc):
+            if _is_retryable(exc):
                 key_slot += 1
                 logger.warning("Inner distill 429 — rotating API key slot {}", key_slot)
             raise

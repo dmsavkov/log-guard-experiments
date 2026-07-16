@@ -125,7 +125,7 @@ def compress_terminal_stdout(
         out = _assembled_output(stages.payload)
         sink.record_phase("distill", {"skipped": True, "reason": reason, "output_chars": len(out)})
     elif allows_llm(stages.pipe_route, force_llm=force_llm):
-        max_retries = 3 if preliminary else 10
+        max_retries = 3 if preliminary else 16
         user_prefix = _build_user_prefix(exp_cfg)
         distilled, distill_tokens, _ms = distill_with_retries(
             model=exp_cfg["model"],

@@ -47,7 +47,7 @@ def test_pointerize_rle_timeline_replaces_drain_masks():
         miner, lines, cids, clusters, source_lines=lines, short_hash=True
     )
     tpl = clusters[cids[0]]["template"]
-    timeline = [f"[×3] {tpl}"]
+    timeline = [f"[x3] {tpl}"]
     out = pointerize_rle_timeline(
         timeline,
         miner=miner,
@@ -60,7 +60,7 @@ def test_pointerize_rle_timeline_replaces_drain_masks():
         pointer_format="bracket",
         short_hash=True,
     )
-    assert out[0].startswith("[×3]")
+    assert out[0].startswith("[x3]")
     assert "[#" in out[0]
     assert "<:" not in out[0]
 

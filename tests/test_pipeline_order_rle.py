@@ -41,8 +41,8 @@ def test_eight_identical_lines_use_single_line_rle_not_sequence():
     cids, clusters, _ = assign_line_clusters_with_miner(lines, cfg)
     timeline, stats = collapse_consecutive_cid_patterns(lines, cids, clusters, max_pattern_len=4)
     assert len(timeline) == 1
-    assert timeline[0].startswith("[×8]")
-    assert "Sequence:" not in timeline[0]
+    assert timeline[0].startswith("[x8]")
+    assert "Seq:" not in timeline[0]
     assert stats.patterns_collapsed == 1
 
 
@@ -54,7 +54,7 @@ def test_ab_pattern_uses_sequence_not_single_rle():
     cids, clusters, _ = assign_line_clusters_with_miner(lines, cfg)
     timeline, stats = collapse_consecutive_cid_patterns(lines, cids, clusters, max_pattern_len=4)
     joined = "\n".join(timeline)
-    assert "Sequence:" in joined
+    assert "Seq:" in joined
     assert stats.patterns_collapsed >= 1
 
 

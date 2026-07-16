@@ -69,7 +69,7 @@ uv run python -m log_guard.cli v23_full_pipe_baseline_v3
 
 | Command | Description |
 |---------|-------------|
-| `lg run <cmd...>` | Run shell command, compress stdout, print `[LogGuard:<id>]` + summary |
+| `lg run <cmd...>` | Run command, compress output, print `[LogGuard:<id>]` + summary + `[full log <path>]` |
 | `lg read <file>` | Compress a log file |
 | `lg raw <id>` | Dump original uncompressed output |
 | `lg get <id> <hashes...>` | Extract `[#N]` values from a prior run |
@@ -78,6 +78,10 @@ uv run python -m log_guard.cli v23_full_pipe_baseline_v3
 | `lg debug <id> [file]` | List or print per-stage intermediate files |
 
 Agent rules template: [`releases/log-guard-v1.0.0/.cursorrules`](releases/log-guard-v1.0.0/.cursorrules).
+
+**Do not use `lg run` for:** interactive TUIs (`vim`, `less`, `top`), dev servers (`uvicorn`, `npm run dev`), or shell pipelines (`--shell` runs full pipe but prefer native terminal for long-running processes).
+
+**Storage:** `~/.logguard/<id>/raw.txt` (set `LOGGUARD_HOME` to override root).
 
 ### Testing
 
