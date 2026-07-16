@@ -38,7 +38,9 @@ def _should_append_raw_hint(
     compressed: str,
     meta: dict[str, Any],
 ) -> bool:
-    if track == Track.PASSTHROUGH.value:
+    if track == Track.PASSTHROUGH.value or track == Track.DAEMON_WARN.value:
+        return False
+    if meta.get("pytest_success"):
         return False
     if bool(meta.get("distill_called")):
         return True
@@ -57,19 +59,21 @@ def _save_and_finish(
     show_header: bool,
     timer: InvocationTimer,
     subcommand: str = "run",
+    experimental: bool = False,
 ) -> ExecuteResult:
     save_run(
         run_id,
         raw=raw,
         compressed=compressed,
         values=values,
-        meta={**meta, "track": track},
+        meta={**meta, "track": track, "experimental": experimental},
     )
     body = compressed.rstrip("\n")
     if _should_append_raw_hint(track=track, raw=raw, compressed=compressed, meta=meta):
         hint = format_raw_log_hint(run_id)
         if hint not in body:
             body = f"{body}\n{hint}" if body else hint
+    extra = {k: meta[k] for k in ("distill_called", "rtk_used") if k in meta}
     log_invocation(
         subcommand=subcommand,
         run_id=run_id,
@@ -79,7 +83,8 @@ def _save_and_finish(
         raw_chars=len(raw),
         compressed_chars=len(compressed),
         latency_ms=timer.elapsed_ms,
-        extra={k: meta[k] for k in ("distill_called", "rtk_used") if k in meta},
+        experimental=experimental,
+        extra=extra,
     )
     return ExecuteResult(
         run_id=run_id,
@@ -115,6 +120,7 @@ def execute_run(
     argv: list[str],
     shell_mode: bool,
     dry_run: bool,
+    experimental: bool = False,
 ) -> ExecuteResult:
     """Resolve track first, then spawn exactly once (RTK or native)."""
     timer = InvocationTimer()
@@ -139,6 +145,7 @@ def execute_run(
             track=track.value,
             show_header=True,
             timer=timer,
+            experimental=experimental,
         )
 
     use_rtk = track in (Track.RTK_LOSSLESS, Track.RTK_FAST) and find_rtk_binary() is not None
@@ -169,6 +176,7 @@ def execute_run(
                 track=track.value,
                 show_header=True,
                 timer=timer,
+                experimental=experimental,
             )
 
     proc = _run_subprocess(command=command, argv=argv, shell_mode=shell_mode)
@@ -203,6 +211,7 @@ def execute_run(
             track=track.value,
             show_header=True,
             timer=timer,
+            experimental=experimental,
         )
 
     if track == Track.PYTEST_NATIVE:
@@ -219,6 +228,7 @@ def execute_run(
                 track=track.value,
                 show_header=False,
                 timer=timer,
+                experimental=experimental,
             )
         result = compress_for_lg(raw, run_id, dry_run=dry_run, preliminary=False)
         compressed = result.compressed if result.distill_called else simple_green(result.compressed)
@@ -236,6 +246,7 @@ def execute_run(
             track=track.value,
             show_header=True,
             timer=timer,
+            experimental=experimental,
         )
 
     if not raw.strip():
@@ -249,6 +260,7 @@ def execute_run(
             track=Track.FULL_PIPE.value,
             show_header=True,
             timer=timer,
+            experimental=experimental,
         )
 
     result = compress_for_lg(raw, run_id, dry_run=dry_run, preliminary=False)
@@ -267,6 +279,7 @@ def execute_run(
         track=Track.FULL_PIPE.value,
         show_header=True,
         timer=timer,
+        experimental=experimental,
     )
 
 
@@ -275,6 +288,7 @@ def execute_read(
     *,
     filepath: str,
     dry_run: bool,
+    experimental: bool = False,
 ) -> ExecuteResult:
     timer = InvocationTimer()
     run_id = new_run_id()
@@ -296,4 +310,5 @@ def execute_read(
         show_header=True,
         timer=timer,
         subcommand="read",
+        experimental=experimental,
     )

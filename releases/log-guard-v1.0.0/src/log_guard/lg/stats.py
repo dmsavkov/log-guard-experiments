@@ -8,8 +8,14 @@ from log_guard.lg.storage import list_run_metas
 from log_guard.lg.telemetry import read_telemetry
 
 
-def compute_stats() -> dict[str, float | int | dict[str, int]]:
+def _is_experimental(row: dict) -> bool:
+    return bool(row.get("experimental"))
+
+
+def compute_stats(*, include_experimental: bool = False) -> dict[str, float | int | dict[str, int]]:
     metas = list_run_metas()
+    if not include_experimental:
+        metas = [m for m in metas if not _is_experimental(m)]
     total_runs = len(metas)
     raw_chars = sum(int(m.get("raw_chars", 0)) for m in metas)
     compressed_chars = sum(int(m.get("compressed_chars", 0)) for m in metas)
@@ -19,6 +25,8 @@ def compute_stats() -> dict[str, float | int | dict[str, int]]:
     for m in metas:
         track_counts[str(m.get("track", "unknown"))] += 1
     telemetry = read_telemetry()
+    if not include_experimental:
+        telemetry = [t for t in telemetry if not _is_experimental(t)]
     subcommand_counts: Counter[str] = Counter(
         str(t.get("subcommand", "?")) for t in telemetry
     )

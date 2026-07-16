@@ -3,12 +3,25 @@
 from __future__ import annotations
 
 import json
+import os
 import time
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 from log_guard.lg.storage import logguard_home
+
+# Marks probe/manual runs for exclusion from default agent-facing stats.
+# Not documented in agent .cursorrules; CLI help is suppressed.
+EXPERIMENTAL_ENV = "LOGGUARD_EXPERIMENTAL"
+
+
+def resolve_experimental(cli_flag: bool = False) -> bool:
+    """True if CLI --experimental or LOGGUARD_EXPERIMENTAL is set."""
+    if cli_flag:
+        return True
+    val = os.environ.get(EXPERIMENTAL_ENV, "").strip().lower()
+    return val in ("1", "true", "yes", "on")
 
 
 def _telemetry_path() -> Path:
@@ -27,6 +40,7 @@ def log_invocation(
     raw_chars: int = 0,
     compressed_chars: int = 0,
     latency_ms: float = 0.0,
+    experimental: bool = False,
     extra: dict[str, Any] | None = None,
 ) -> None:
     entry = {
@@ -39,6 +53,7 @@ def log_invocation(
         "raw_chars": raw_chars,
         "compressed_chars": compressed_chars,
         "latency_ms": round(latency_ms, 2),
+        "experimental": experimental,
         **(extra or {}),
     }
     with _telemetry_path().open("a", encoding="utf-8") as fh:
