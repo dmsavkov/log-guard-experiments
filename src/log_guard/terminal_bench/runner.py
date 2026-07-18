@@ -51,6 +51,7 @@ def run_terminal_bench(
     executor_model: str | None = None,
     compression_mode: str = COMPRESSION_MODE_PASSIVE,
     force_lg: bool = False,
+    max_steps: int = 30,
 ) -> list[Path]:
     """Entry point for scripts/run_terminal_bench.py."""
     archs = resolve_architectures(architecture, compression_mode=compression_mode)
@@ -97,6 +98,7 @@ def run_terminal_bench(
         executor_model=executor_model,
         compression_mode=compression_mode,
         force_lg=force_lg,
+        max_steps=max_steps,
     )
 
 
@@ -113,6 +115,7 @@ def _run_live_harbor(
     executor_model: str | None = None,
     compression_mode: str = COMPRESSION_MODE_PASSIVE,
     force_lg: bool = False,
+    max_steps: int = 30,
 ) -> list[Path]:
     """Live Harbor execution — requires Docker."""
     created: list[Path] = []
@@ -129,6 +132,7 @@ def _run_live_harbor(
             model=executor_model or "gemini-3.1-flash-lite",
             compression_mode=compression_mode,
             force_lg=force_lg,
+            max_iterations=max_steps,
         )
         created.append(run_dir)
     return created

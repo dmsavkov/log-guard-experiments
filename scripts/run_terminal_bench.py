@@ -79,6 +79,12 @@ def main() -> None:
         action="store_true",
         help="active-cli stress: prepend strict instructions requiring lg run for every command",
     )
+    parser.add_argument(
+        "--max-steps",
+        type=int,
+        default=30,
+        help="Max iterations for the agent",
+    )
     args = parser.parse_args()
 
     tasks = [t.strip() for t in args.tasks.split(",") if t.strip()] or None
@@ -110,6 +116,7 @@ def main() -> None:
         executor_model=args.executor_model,
         compression_mode=args.compression_mode,
         force_lg=args.force_lg,
+        max_steps=args.max_steps,
     )
     for d in run_dirs:
         logger.info("Artifacts: {}", d)

@@ -77,6 +77,7 @@ async def run_live_harbor_async(
     retry_wait_sec: int = 60,
     compression_mode: str = "passive",
     force_lg: bool = False,
+    max_iterations: int = 30,
 ) -> Path:
     last_exc: BaseException | None = None
     for attempt in range(1, max_job_retries + 1):
@@ -93,6 +94,7 @@ async def run_live_harbor_async(
                 resume_job_dir=resume_job_dir,
                 compression_mode=compression_mode,
                 force_lg=force_lg,
+                max_iterations=max_iterations,
             )
         except Exception as exc:
             last_exc = exc
@@ -127,6 +129,7 @@ async def _run_live_harbor_once(
     resume_job_dir: Path | None = None,
     compression_mode: str = "passive",
     force_lg: bool = False,
+    max_iterations: int = 30,
 ) -> Path:
     task_list = list(tasks) if tasks else None
     jobs_dir = _harbor_jobs_root(suite, architecture)
@@ -158,7 +161,7 @@ async def _run_live_harbor_once(
                     "architecture": architecture,
                     "preliminary": preliminary,
                     "compress_dry_run": False,
-                    "max_iterations": 30,
+                    "max_iterations": max_iterations,
                     "parser_model": parser_model,
                     "compression_mode": compression_mode,
                     "force_lg": force_lg,
