@@ -1,5 +1,14 @@
 # LogGuard analysis
 
+## Layout
+
+| Path | Role |
+|------|------|
+| `analysis/_lib/` | Reusable helpers (`tb_run_audit.py` for TB Harbor audits, metrics, plots) |
+| `analysis/exploratory/` | One-off investigation scripts |
+| `analysis/exploratory/data/` | Ephemeral JSON artifacts (gitignored) |
+| `analysis/reports/` | Durable markdown reports (often gitignored locally) |
+
 ## Run paths
 
 | Context | Format |
