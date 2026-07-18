@@ -16,11 +16,14 @@ from log_guard.terminal_bench.compress import compress_terminal_stdout
 from log_guard.terminal_bench.constants import (
     ARCH_BASELINE,
     ARCH_V23,
+    ARCH_V23_ACTIVE_CLI,
+    COMPRESSION_MODE_ACTIVE_CLI,
     SMOKE_TASKS,
     TB_DATASET,
     TB_HYPOTHESES,
     TB_TOPIC,
 )
+from log_guard.terminal_bench.active_cli import is_lg_invocation
 from log_guard.terminal_bench.fixtures import fixture_stdout, steps_for_task
 from log_guard.terminal_bench.harvest import _task_short_name
 from log_guard.terminal_bench.models import TerminalBenchRunConfig, TrajectoryStep
@@ -38,6 +41,7 @@ def run_dry_task(
     run_dir: Path,
     preliminary: bool = True,
     parser_model: str | None = None,
+    compression_mode: str = "passive",
 ) -> dict[str, Any]:
     """Simulate one TB task: mock bash steps → compress → trajectory.jsonl."""
     traj_path = run_dir / "intermediate" / _task_short_name(task) / "trajectory.jsonl"
@@ -47,14 +51,20 @@ def run_dry_task(
     total_raw = 0
     total_compressed = 0
     distill_calls = 0
+    lg_invocations = 0
     routes: list[str] = []
 
+    active_cli = compression_mode == COMPRESSION_MODE_ACTIVE_CLI or architecture == ARCH_V23_ACTIVE_CLI
     steps = steps_for_task(task)
     for i, (command, fixture_key) in enumerate(steps, start=1):
         raw = fixture_stdout(task, fixture_key)
-        if architecture == ARCH_BASELINE:
+        lg_invoked = is_lg_invocation(command) if active_cli else False
+        if lg_invoked:
+            lg_invocations += 1
+
+        if architecture == ARCH_BASELINE or active_cli:
             compressed = raw
-            route = "passthrough"
+            route = "active-cli-raw" if active_cli else "passthrough"
             distill_called = False
             latency_ms = 0.0
         else:
@@ -87,6 +97,8 @@ def run_dry_task(
                 distill_called=distill_called,
                 compression_latency_ms=latency_ms,
                 architecture=architecture,
+                compression_mode=compression_mode if active_cli else "passive",
+                lg_invoked=lg_invoked,
             ),
         )
         logger.info(
@@ -100,9 +112,12 @@ def run_dry_task(
         )
 
     ratio = round(total_compressed / total_raw, 4) if total_raw else 1.0
+    bash_steps = len(steps)
     return {
         "task": task,
-        "steps": len(steps),
+        "steps": bash_steps,
+        "lg_invocations": lg_invocations,
+        "lg_invocation_rate": round(lg_invocations / bash_steps, 4) if bash_steps else 0.0,
         "trajectory_path": str(traj_path.relative_to(run_dir)).replace("\\", "/"),
         "raw_chars_total": total_raw,
         "compressed_chars_total": total_compressed,
@@ -120,6 +135,7 @@ def run_dry_suite(
     suite: str = "smoke",
     preliminary: bool = True,
     parser_model: str | None = None,
+    compression_mode: str = "passive",
 ) -> list[Path]:
     """Run full preliminary dry suite; returns run_dir paths created."""
     archs = architectures or [ARCH_BASELINE, ARCH_V23]
@@ -139,6 +155,7 @@ def run_dry_suite(
             dry_run=True,
             parser_model=parser_model,
             hypotheses=TB_HYPOTHESES.get(architecture, []),
+            compression_mode=compression_mode,
         )
         _write_json(run_dir / "config.json", config.model_dump())
         _write_json(
@@ -161,25 +178,34 @@ def run_dry_suite(
                     run_dir=run_dir,
                     preliminary=preliminary,
                     parser_model=parser_model,
+                    compression_mode=compression_mode,
                 )
             )
 
         agg_raw = sum(t["raw_chars_total"] for t in per_task)
         agg_comp = sum(t["compressed_chars_total"] for t in per_task)
+        agg_lg = sum(t.get("lg_invocations", 0) for t in per_task)
+        agg_steps = sum(t.get("steps", 0) for t in per_task)
+        lg_rate = round(agg_lg / agg_steps, 4) if agg_steps else 0.0
         metrics: dict[str, Any] = {
             "eval_suite": f"terminal_bench_{suite}",
             "terminal_bench": {
                 "dataset": TB_DATASET,
                 "tasks": task_list,
                 "mode": "dry_run",
+                "compression_mode": compression_mode,
                 "tasks_total": len(task_list),
                 "tasks_passed": None,
                 "resolution_rate": None,
+                "lg_invocations": agg_lg,
+                "bash_steps": agg_steps,
+                "lg_invocation_rate": lg_rate,
                 "per_task": per_task,
             },
             "phases": {
                 "compression": {
-                    "intercepts": sum(t["steps"] for t in per_task),
+                    "mode": compression_mode,
+                    "intercepts": 0 if compression_mode == COMPRESSION_MODE_ACTIVE_CLI else agg_steps,
                     "raw_chars_total": agg_raw,
                     "compressed_chars_total": agg_comp,
                     "compression_ratio": round(agg_comp / agg_raw, 4) if agg_raw else 1.0,
@@ -188,6 +214,12 @@ def run_dry_suite(
             },
             "hypotheses": config.hypotheses,
         }
+        if compression_mode == COMPRESSION_MODE_ACTIVE_CLI:
+            metrics["phases"]["active_cli"] = {
+                "lg_invocations": agg_lg,
+                "bash_steps": agg_steps,
+                "lg_invocation_rate": lg_rate,
+            }
         _write_json(run_dir / "metrics.json", metrics)
         logger.info("Dry-run complete: {}", run_dir)
         created.append(run_dir)

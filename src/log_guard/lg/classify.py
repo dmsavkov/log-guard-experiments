@@ -100,7 +100,7 @@ def resolve_track(
     rtk_fast_commands: tuple[str, ...],
     daemon_commands: tuple[str, ...],
 ) -> Track:
-    if shell_mode or is_compound_command(command):
+    if is_compound_command(command):
         return Track.FULL_PIPE
 
     stripped = command.lstrip()
@@ -114,10 +114,15 @@ def resolve_track(
         return Track.DAEMON_WARN
     if base == "pytest" or stripped.lower().startswith("pytest "):
         return Track.PYTEST_NATIVE
-    if _matches_lossless(base, command, list(lossless_commands)):
-        return Track.RTK_LOSSLESS
-    if base in {c.lower() for c in rtk_fast_commands}:
-        return Track.RTK_FAST
+        
+    is_rtk_lossless = _matches_lossless(base, command, list(lossless_commands))
+    is_rtk_fast = base in {c.lower() for c in rtk_fast_commands}
+    
+    if is_rtk_lossless or is_rtk_fast:
+        if shell_mode:
+            return Track.FULL_PIPE
+        return Track.RTK_LOSSLESS if is_rtk_lossless else Track.RTK_FAST
+        
     return Track.FULL_PIPE
 
 

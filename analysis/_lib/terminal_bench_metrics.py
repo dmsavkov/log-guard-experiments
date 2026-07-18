@@ -43,6 +43,8 @@ def terminal_bench_row(
         "executor_model": config.get("model"),
         "executor_backend": "google",
         "preliminary": config.get("preliminary"),
+        "compression_mode": tb.get("compression_mode") or config.get("compression_mode"),
+        "lg_invocation_rate": tb.get("lg_invocation_rate"),
     }
     return row
 

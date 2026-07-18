@@ -18,6 +18,7 @@ from harbor.models.job.config import DatasetConfig, JobConfig
 from harbor.models.trial.config import AgentConfig, EnvironmentConfig
 from log_guard.session import RESULTS_ROOT
 from log_guard.terminal_bench.constants import ARCH_V23, TB_DATASET
+from log_guard.terminal_bench.active_cli import COMPRESSION_MODE_ACTIVE_CLI, LOGGUARD_HOME_CONTAINER
 from log_guard.terminal_bench.harvest import harvest_harbor_job
 
 load_dotenv()
@@ -33,12 +34,17 @@ AGENT_IMPORT = "log_guard.terminal_bench.agent:LogGuardGeminiAgent"
 DEFAULT_MODEL = "gemini-3.1-flash-lite"
 
 
-def _agent_env() -> dict[str, str]:
+def _agent_env(*, compression_mode: str = "passive") -> dict[str, str]:
     env: dict[str, str] = {}
     for key in ("GOOGLE_API_KEY", "GOOGLE_API_KEY2", "GEMINI_API_KEY"):
         val = os.environ.get(key, "").strip()
         if val:
             env[key] = val
+    if compression_mode == COMPRESSION_MODE_ACTIVE_CLI:
+        env["LOGGUARD_HOME"] = LOGGUARD_HOME_CONTAINER
+        env["LOGGUARD_TB_MODE"] = COMPRESSION_MODE_ACTIVE_CLI
+        # .cursorrules tell the agent to use `uv run lg run`; uv lives under /tmp/uv/bin.
+        env["PATH"] = "/usr/local/bin:/tmp/uv/bin:" + env.get("PATH", "/usr/bin:/bin")
     return env
 
 
@@ -69,6 +75,8 @@ async def run_live_harbor_async(
     resume_job_dir: Path | None = None,
     max_job_retries: int = 3,
     retry_wait_sec: int = 60,
+    compression_mode: str = "passive",
+    force_lg: bool = False,
 ) -> Path:
     last_exc: BaseException | None = None
     for attempt in range(1, max_job_retries + 1):
@@ -83,6 +91,8 @@ async def run_live_harbor_async(
                 model=model,
                 parser_model=parser_model,
                 resume_job_dir=resume_job_dir,
+                compression_mode=compression_mode,
+                force_lg=force_lg,
             )
         except Exception as exc:
             last_exc = exc
@@ -115,6 +125,8 @@ async def _run_live_harbor_once(
     model: str = DEFAULT_MODEL,
     parser_model: str | None = None,
     resume_job_dir: Path | None = None,
+    compression_mode: str = "passive",
+    force_lg: bool = False,
 ) -> Path:
     task_list = list(tasks) if tasks else None
     jobs_dir = _harbor_jobs_root(suite, architecture)
@@ -133,18 +145,23 @@ async def _run_live_harbor_once(
         n_concurrent_trials=n_concurrent,
         quiet=False,
         debug=False,
+        # gemma + thinking=high often exceeds Harbor's 900s default agent budget
+        agent_timeout_multiplier=2.0,
+        agent_setup_timeout_multiplier=1.5,
         environment=EnvironmentConfig(type=EnvironmentType.DOCKER),
         agents=[
             AgentConfig(
                 import_path=AGENT_IMPORT,
                 model_name=model,
-                env=_agent_env(),
+                env=_agent_env(compression_mode=compression_mode),
                 kwargs={
                     "architecture": architecture,
                     "preliminary": preliminary,
                     "compress_dry_run": False,
-                    "max_iterations": 15,
+                    "max_iterations": 30,
                     "parser_model": parser_model,
+                    "compression_mode": compression_mode,
+                    "force_lg": force_lg,
                 },
             )
         ],
@@ -180,6 +197,7 @@ async def _run_live_harbor_once(
         executor_model=model,
         parser_model=parser_model,
         run_timestamp=job_name if job_name.endswith("Z") else None,
+        compression_mode=compression_mode,
     )
 
     latest_ckpt = RESULTS_ROOT / "terminal_bench" / suite / architecture / "latest_checkpoint.json"

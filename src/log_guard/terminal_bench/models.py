@@ -20,11 +20,20 @@ class TrajectoryStep(BaseModel):
     raw_chars: int = 0
     compressed_chars: int = 0
     architecture: str = ""
+    compression_mode: str = "passive"
+    lg_invoked: bool = False
+    lg_run_id: str | None = None
+    # True pipeline sizes from LOGGUARD_HOME/<id>/meta.json (active-cli only).
+    # Agent-visible stdout is already compressed; do not use len(raw_stdout) for metrics.
+    lg_raw_chars: int | None = None
+    lg_compressed_chars: int | None = None
 
     def model_post_init(self, __context: Any) -> None:
-        if not self.raw_chars:
+        # Auto-fill from stdout only when no explicit sizes and no lg meta were provided.
+        # lg_raw_chars=0 is a valid empty pipeline output and must not be overwritten.
+        if self.raw_chars == 0 and self.lg_raw_chars is None:
             object.__setattr__(self, "raw_chars", len(self.raw_stdout))
-        if not self.compressed_chars:
+        if self.compressed_chars == 0 and self.lg_compressed_chars is None:
             object.__setattr__(self, "compressed_chars", len(self.compressed_stdout))
 
 
@@ -46,4 +55,5 @@ class TerminalBenchRunConfig(BaseModel):
     n_concurrent: int = 1
     k_attempts: int = 1
     hypotheses: list[str] = Field(default_factory=list)
+    compression_mode: str = "passive"
     seed: int = 42

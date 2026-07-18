@@ -38,7 +38,11 @@ def get_rotating_client(*, key_index: int = 0) -> tuple[genai.Client, int]:
     idx = key_index % len(keys)
     key = keys[idx]
     if key not in _clients:
-        _clients[key] = genai.Client(api_key=key)
+        # 10 min hard timeout — hung Gemini calls otherwise freeze the Harbor event loop.
+        _clients[key] = genai.Client(
+            api_key=key,
+            http_options=types.HttpOptions(timeout=600_000),
+        )
         logger.debug("Initialized google-genai client (key slot {})", idx)
     return _clients[key], idx
 

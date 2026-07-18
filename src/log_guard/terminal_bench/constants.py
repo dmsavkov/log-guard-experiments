@@ -13,10 +13,19 @@ SMOKE_TASKS: tuple[str, ...] = (
     "terminal-bench/regex-log",
 )
 
+# active-cli installs a Python wheel; skip images without python3 (write-compressor, regex-log).
+ACTIVE_CLI_SMOKE_TASKS: tuple[str, ...] = (
+    "terminal-bench/build-cython-ext",
+)
+
 ARCH_BASELINE = "baseline_gemini"
 ARCH_V23 = "v23_full_pipe_baseline_v3"
+ARCH_V23_ACTIVE_CLI = "v23_active_cli_baseline_v3"
 
-TB_ARCHITECTURES: tuple[str, ...] = (ARCH_BASELINE, ARCH_V23)
+COMPRESSION_MODE_PASSIVE = "passive"
+COMPRESSION_MODE_ACTIVE_CLI = "active-cli"
+
+TB_ARCHITECTURES: tuple[str, ...] = (ARCH_BASELINE, ARCH_V23, ARCH_V23_ACTIVE_CLI)
 
 # Hardcoded hypotheses saved with every TB run (experimentation-rules).
 TB_HYPOTHESES: dict[str, list[str]] = {
@@ -28,6 +37,11 @@ TB_HYPOTHESES: dict[str, list[str]] = {
         "Passive v23 compression preserves task-critical signals on tracebacks/warnings.",
         "Length routing skips inner distill on stdout <3k chars (ls, git status).",
         "MEDIUM/FULL single-command dumps still trigger distill without cross-step state.",
+    ],
+    ARCH_V23_ACTIVE_CLI: [
+        "Agent must invoke `uv run lg run` per release .cursorrules; no passive intercept.",
+        "Bash tool returns raw stdout unless the agent typed lg; compression is agent-driven.",
+        "LOGGUARD_HOME artifacts and telemetry are harvested into host ~/.logguard after trial.",
     ],
 }
 

@@ -31,6 +31,14 @@ def test_shell_mode_full_pipe():
     assert _resolve("echo hi", shell=True) == Track.FULL_PIPE
 
 
+def test_shell_mode_passthrough():
+    assert _resolve("curl -I https://github.com", shell=True) == Track.PASSTHROUGH
+
+
+def test_shell_mode_blocks_rtk():
+    assert _resolve("ls -la", shell=True) == Track.FULL_PIPE
+
+
 def test_passthrough_cat():
     assert _resolve("cat foo.txt") == Track.PASSTHROUGH
 

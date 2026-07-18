@@ -11,6 +11,16 @@ commands = [
   "pip install",
   "docker ps",
   "docker images",
+  "tsc",
+  "eslint",
+  "ruff check",
+  "mypy",
+  "cargo clippy",
+  "gh",
+  "aws",
+  "kubectl get pods",
+  "pnpm list",
+  "npm list",
 ]
 
 [rtk_fast]

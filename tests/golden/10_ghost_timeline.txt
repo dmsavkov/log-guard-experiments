@@ -33,7 +33,7 @@ Loaded 427 MBPP sanitized rows from
 Loaded CodeRM rows
 Resolved best adapter for code02s_cur_e2 -> .../best
 All log messages before absl InitializeLog is called a...
-[×4] W0000 . 180 computation_placer.cc:177 computation placer already registered. Please check linkage and avoid linking the same target more than once.
+[x4] W0000 . 180 computation_placer.cc:177 computation placer already registered. Please check linkage and avoid linking the same target more than once.
 _install_fused_forward
 Loading unsloth/Qwen2.5-3B-Instruct-bnb-4bit 4bit=True ...
 Unsloth Zoo will now patch everything to make training faster!
@@ -56,7 +56,7 @@ Loaded 427 MBPP sanitized rows from
 Loaded CodeRM rows
 Resolved best adapter for code02s_cur_e2 -> .../best
 All log messages before absl InitializeLog is called a...
-[×4] W0000 . 366 computation_placer.cc:177 computation placer already registered. Please check linkage and avoid linking the same target more than once.
+[x4] W0000 . 366 computation_placer.cc:177 computation placer already registered. Please check linkage and avoid linking the same target more than once.
 _install_fused_forward
 Loading unsloth/Qwen2.5-3B-Instruct-bnb-4bit 4bit=True ...
 Unsloth Zoo will now patch everything to make training faster!
@@ -84,7 +84,7 @@ Loaded 427 MBPP sanitized rows from
 Loaded CodeRM rows
 Resolved best adapter for code02s_cur_e2 -> .../best
 All log messages before absl InitializeLog is called a...
-[×4] W0000 . 1371 computation_placer.cc:177 computation placer already registered. Please check linkage and avoid linking the same target more than once.
+[x4] W0000 . 1371 computation_placer.cc:177 computation placer already registered. Please check linkage and avoid linking the same target more than once.
 _install_fused_forward
 Loading unsloth/Qwen2.5-3B-Instruct-bnb-4bit 4bit=True ...
 Loading PEFT adapter from .../best is_trainable=False
@@ -102,7 +102,7 @@ Loaded 427 MBPP sanitized rows from
 Loaded CodeRM rows
 Resolved best adapter for code02s_cur_e2 -> .../best
 All log messages before absl InitializeLog is called a...
-[×4] W0000 . 2380 computation_placer.cc:177 computation placer already registered. Please check linkage and avoid linking the same target more than once.
+[x4] W0000 . 2380 computation_placer.cc:177 computation placer already registered. Please check linkage and avoid linking the same target more than once.
 _install_fused_forward
 Loading unsloth/Qwen2.5-3B-Instruct-bnb-4bit 4bit=True ...
 Unsloth Zoo will now patch everything to make training faster!

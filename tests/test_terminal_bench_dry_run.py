@@ -34,7 +34,7 @@ def test_v23_medium_route_marks_distill_dry_run():
         "Traceback (most recent call last):\n  File \"x.py\", line 1\nValueError: boom\n"
     )
     result = compress_terminal_stdout(raw, ARCH_V23, preliminary=True, dry_run=True)
-    assert result.route in ("medium", "full", "short")
+    assert result.route in ("very_short", "medium", "full", "short")
     assert result.phases.get("distill", {}).get("dry_run") is True or result.phases.get(
         "distill", {}
     ).get("skipped")

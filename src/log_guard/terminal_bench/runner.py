@@ -7,17 +7,34 @@ from typing import Any
 
 from loguru import logger
 
-from log_guard.terminal_bench.constants import ARCH_BASELINE, ARCH_V23, CORE_TASKS, SMOKE_TASKS, TB_ARCHITECTURES
+from log_guard.terminal_bench.constants import (
+    ARCH_BASELINE,
+    ARCH_V23,
+    ARCH_V23_ACTIVE_CLI,
+    COMPRESSION_MODE_ACTIVE_CLI,
+    COMPRESSION_MODE_PASSIVE,
+    ACTIVE_CLI_SMOKE_TASKS,
+    CORE_TASKS,
+    SMOKE_TASKS,
+    TB_ARCHITECTURES,
+)
 from log_guard.terminal_bench.dry_run import run_dry_suite
 from log_guard.terminal_bench.live_harbor import run_live_harbor
 
 
-def resolve_architectures(arch: str) -> list[str]:
+def resolve_architectures(arch: str, *, compression_mode: str = COMPRESSION_MODE_PASSIVE) -> list[str]:
     if arch == "both":
-        return list(TB_ARCHITECTURES)
+        if compression_mode == COMPRESSION_MODE_ACTIVE_CLI:
+            return [ARCH_V23_ACTIVE_CLI]
+        return list(TB_ARCHITECTURES[:2])
+    if arch == ARCH_V23 and compression_mode == COMPRESSION_MODE_ACTIVE_CLI:
+        return [ARCH_V23_ACTIVE_CLI]
     if arch in TB_ARCHITECTURES:
         return [arch]
-    raise ValueError(f"Unknown architecture {arch!r}; use baseline_gemini, v23_full_pipe_baseline_v3, or both")
+    raise ValueError(
+        f"Unknown architecture {arch!r}; use baseline_gemini, v23_full_pipe_baseline_v3, "
+        f"v23_active_cli_baseline_v3, or both"
+    )
 
 
 def run_terminal_bench(
@@ -32,13 +49,19 @@ def run_terminal_bench(
     resume_job_dir: Path | None = None,
     parser_model: str | None = None,
     executor_model: str | None = None,
+    compression_mode: str = COMPRESSION_MODE_PASSIVE,
+    force_lg: bool = False,
 ) -> list[Path]:
     """Entry point for scripts/run_terminal_bench.py."""
-    archs = resolve_architectures(architecture)
+    archs = resolve_architectures(architecture, compression_mode=compression_mode)
     if tasks is not None:
         task_list = tasks
     elif mode == "smoke":
-        task_list = list(SMOKE_TASKS)
+        task_list = (
+            list(ACTIVE_CLI_SMOKE_TASKS)
+            if compression_mode == COMPRESSION_MODE_ACTIVE_CLI
+            else list(SMOKE_TASKS)
+        )
     elif mode == "core":
         task_list = list(CORE_TASKS)
     else:
@@ -59,6 +82,7 @@ def run_terminal_bench(
             suite=mode,
             preliminary=preliminary,
             parser_model=parser_model,
+            compression_mode=compression_mode,
         )
 
     return _run_live_harbor(
@@ -71,6 +95,8 @@ def run_terminal_bench(
         resume_job_dir=resume_job_dir,
         parser_model=parser_model,
         executor_model=executor_model,
+        compression_mode=compression_mode,
+        force_lg=force_lg,
     )
 
 
@@ -85,6 +111,8 @@ def _run_live_harbor(
     resume_job_dir: Path | None = None,
     parser_model: str | None = None,
     executor_model: str | None = None,
+    compression_mode: str = COMPRESSION_MODE_PASSIVE,
+    force_lg: bool = False,
 ) -> list[Path]:
     """Live Harbor execution — requires Docker."""
     created: list[Path] = []
@@ -99,6 +127,8 @@ def _run_live_harbor(
             resume_job_dir=resume_job_dir,
             parser_model=parser_model,
             model=executor_model or "gemini-3.1-flash-lite",
+            compression_mode=compression_mode,
+            force_lg=force_lg,
         )
         created.append(run_dir)
     return created
