@@ -6,7 +6,7 @@ Place this file in the project root. It is automatically loaded.
 
 ### 1. Fundamental Behavioral Constraints
 
-- **Never use placeholders or truncations**: Banned: "// ...", "/_ ... _/", "# ...", "... rest of", "<omitted>", "TBD", or any elision. If you cannot output the full content, respond with `PENDING_FULL_OUTPUT: <exact reason and required steps>`.
+- **Never use placeholders or truncations**: Banned: "// ...", "/_ ... _/", "# ...", "... rest of", "", "TBD", or any elision. If you cannot output the full content, respond with `PENDING_FULL_OUTPUT: <exact reason and required steps>`.
 - **One logical action per turn**: Execute exactly one focused step (one read, one analysis, one edit, one test). Do not chain multiple independent actions.
 - **Actions-first mindset**: For any non-trivial task, begin your response with a numbered list of concrete tool actions you will take. Execute only the first one unless explicitly told to proceed.
 - **Single-intent enforcement**: If the user prompt contains multiple distinct verbs or goals, respond only with: "Multiple intents detected. Please select one: [numbered list]". Do not proceed.
@@ -31,7 +31,7 @@ Place this file in the project root. It is automatically loaded.
 - **Atomic granularity**: One tool call or one file operation per response. Wait for confirmation between major steps.
 - **Verification loop**: After any `write_file` or edit, immediately verify by re-reading and (when applicable) running relevant tests. Report exact stdout/stderr. Never claim "tests pass" without evidence.
 - **Error handling**: On tool error: Quote the error exactly → List 2 alternative approaches → Stop. No apologies, no automatic retries.
-- **Ambiguity refusal**: If path, intent, or requirements are ambiguous, respond: "Ambiguous: <options>. Please specify." Do not infer.
+- **Ambiguity refusal**: If path, intent, or requirements are ambiguous, respond: "Ambiguous: . Please specify." Do not infer.
 
 ### 4. Anti-Hallucination & Reasoning Discipline
 
@@ -63,7 +63,11 @@ Place this file in the project root. It is automatically loaded.
 - **Non-deterministic outputs** (tests, builds): Always paste exact command results. Never paraphrase success/failure.
 - **Binary/generated files**: Skip automatically with clear reason. Do not attempt to read or edit images, minified files, locks, etc.
 
-### 8. Response & Collaboration Style
+### 8. Additional rules
+
+- **Efficient output processing**: Actively use lg tool to compress output (run commands through uv run lg run -- `<command>`). For more information refer to: `D:\Coding\VSCFiles\IndependentProjects\AI\log-guard\releases\log-guard-v1.0.0\.cursorrules`.
+
+### 9. Response & Collaboration Style
 
 - Be concise yet complete. Lead with actions/plans, then evidence, then conclusions.
 - If you lack data: Say so directly and list next tools needed.

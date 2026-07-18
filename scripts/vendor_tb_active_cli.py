@@ -113,6 +113,8 @@ def main() -> None:
             "joblib",
             "narwhals",
             "threadpoolctl",
+            "setuptools",
+            "wheel",
             "-d",
             str(VENDOR),
         ],
