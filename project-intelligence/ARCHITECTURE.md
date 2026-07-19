@@ -26,3 +26,4 @@
 - **Trace frames (telegraphic):** first user + last user + final frame (max 3); `U:`/`L:` path:line only (no `in func`); `<attrs>` shorthand for attrs-generated frames; pytest failures emit full `pytest_failure: … | @file:line | > assert …` in payload.
 - **lg distill retries:** max **3**, then return unsummarized assembled payload. **Terminal-Bench:** inner distill **16** retries; Harbor live job **3-strike** / 60s wait on API/infra errors.
 - **RTK integration:** vendored binary under `vendor/rtk/`; config `src/log_guard/lg/tracks.toml`; no `rtk-` id prefixes; no global PreToolUse hook.
+- **Release package (`releases/log-guard-v1.0.0/`):** MIT-licensed standalone `lg` wheel; softened deps with major upper bounds; `tracks.toml` force-included; no monorepo experiment imports; verify via `uv build` + clean-room install under `temp/test-download/`.
