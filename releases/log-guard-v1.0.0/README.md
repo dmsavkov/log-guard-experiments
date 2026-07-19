@@ -23,6 +23,16 @@ Expected: `[LogGuard:abcd]` then command output.
 | `lg history [-n N]` | Recent runs (default last 10) |
 | `lg debug <id> [file]` | Per-stage debug files |
 
+### Command classification & routing differences (`run` vs `read`)
+
+*   **`lg run <command...>` (Command Execution Mode):**
+    *   Runs the command through the **Command Classifier**, which determines the appropriate optimization track based on the executable name (e.g. `RTK_FAST` for `ls`/`find`, `PYTEST_NATIVE` for test suites).
+    *   If it maps to an RTK track and the `rtk` binary is present on `PATH` or vendor folders, LogGuard executes the command through the Rust Token Killer proxy under the hood for instant structural filtering.
+*   **`lg read <file>` (Log Reader Mode):**
+    *   Accepts a static text file path from the disk.
+    *   Because it lacks an executable command, it **completely bypasses the Command Classifier and the RTK proxy**.
+    *   It **always** routes raw text straight to the standard `FULL_PIPE` Python pipeline.
+
 ### `lg run` execution modes
 
 **Default (exec mode)** — argv list, `shell=False`. Preserves quoting, spaces, commas:

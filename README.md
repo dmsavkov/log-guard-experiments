@@ -77,6 +77,16 @@ uv run python -m log_guard.cli v23_full_pipe_baseline_v3
 | `lg history` | Recent runs with preview and compression ratio |
 | `lg debug <id> [file]` | List or print per-stage intermediate files |
 
+### Command classification & routing differences (`run` vs `read`)
+
+*   **`lg run <command...>` (Command Execution Mode):**
+    *   Runs the command through the **Command Classifier** (`resolve_track`), which determines the appropriate optimization track based on the executable name (e.g. `RTK_FAST` for `ls`/`find`, `PYTEST_NATIVE` for test suites).
+    *   If it maps to an RTK track and the `rtk` binary is present on `PATH` or vendor folders, LogGuard executes the command through the Rust Token Killer proxy under the hood for instant structural filtering.
+*   **`lg read <file>` (Log Reader Mode):**
+    *   Accepts a static text file path from the disk.
+    *   Because it lacks an executable command, it **completely bypasses the Command Classifier and the RTK proxy**.
+    *   It **always** routes raw text straight to the standard `FULL_PIPE` Python pipeline.
+
 Agent rules template: [`releases/log-guard-v1.0.0/.cursorrules`](releases/log-guard-v1.0.0/.cursorrules).
 
 **Do not use `lg run` for:** interactive TUIs (`vim`, `less`, `top`), dev servers (`uvicorn`, `npm run dev`), or shell pipelines (`--shell` runs full pipe but prefer native terminal for long-running processes).
