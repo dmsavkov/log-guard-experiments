@@ -150,7 +150,7 @@ async def _run_live_harbor_once(
         debug=False,
         # gemma + thinking=high often exceeds Harbor's 900s default agent budget
         agent_timeout_multiplier=2.0,
-        agent_setup_timeout_multiplier=1.5,
+        agent_setup_timeout_multiplier=4.0,
         environment=EnvironmentConfig(type=EnvironmentType.DOCKER),
         agents=[
             AgentConfig(

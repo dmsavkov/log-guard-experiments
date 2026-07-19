@@ -85,3 +85,32 @@ Golden refresh: `uv run pytest tests/lg/ --golden-update`
 ## Agent usage
 
 See `.cursorrules` — prefix commands with `lg run`.
+
+## Maintainer probes (not for agents)
+
+Manual / analysis invocations must be tagged so they do **not** appear in default
+`lg stats`, `lg history`, or `scripts/log_guard_usage_report.py` agent-facing
+slices. Prefer either:
+
+```bash
+# Hidden CLI flag (omitted from --help / agent docs)
+uv run lg run --experimental -- dry-run echo hello
+uv run lg read --experimental path/to.log
+
+# Or environment variable
+# Windows PowerShell:
+$env:LOGGUARD_EXPERIMENTAL = "1"
+# bash:
+export LOGGUARD_EXPERIMENTAL=1
+```
+
+Accepted env values: `1`, `true`, `yes`, `on` (case-insensitive).
+
+To inspect tagged runs intentionally:
+
+```bash
+uv run python scripts/log_guard_usage_report.py --include-experimental
+```
+
+Do **not** document `--experimental` / `LOGGUARD_EXPERIMENTAL` in agent-facing
+`.cursorrules` or README agent sections.
