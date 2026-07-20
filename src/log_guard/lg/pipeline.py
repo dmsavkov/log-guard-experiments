@@ -15,6 +15,7 @@ from log_guard.experiments.compression_v021 import (
     _save_passthrough,
 )
 from log_guard.experiments.post_distill_assembly import assemble_output
+from log_guard.io_config import llm_summarization_enabled
 from log_guard.lg.preprocess_input import prepare_log_lines
 from log_guard.lg.session import LgRunSession
 from log_guard.lg.v23_config import build_v23_full_pipe_baseline_v3_cfg
@@ -100,18 +101,20 @@ def compress_for_lg(
             session.save_phases_json()
             return _result(session, out, raw_chars, t0, distill_called=False)
 
-        if dry_run:
+        skip_distill = dry_run or not llm_summarization_enabled()
+        if skip_distill:
+            reason = "dry_run_full_route" if dry_run else "llm_summarization_disabled"
             _save_passthrough(
                 session,  # type: ignore[arg-type]
                 stages.payload,
-                reason="dry_run_full_route",
+                reason=reason,
                 exp_cfg=exp_cfg,
                 records=stages.records,
                 trace_records=stages.trace_records,
                 extracted_lines=stages.extracted_lines,
                 block_boundaries=stages.block_boundaries,
                 preliminary=preliminary,
-                dry_run=True,
+                dry_run=dry_run,
             )
             out = session.distillation
             session.save_phases_json()
