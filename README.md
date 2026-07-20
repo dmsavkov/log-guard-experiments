@@ -1,4 +1,8 @@
-# LogGuard
+# LogGuard Experiments
+
+> **Production release:** [`Log-Guard`](https://github.com/dmsavkov/Log-Guard) — standalone `lg` CLI v1.0.0. This repo is the R&D monorepo behind that release.
+
+**Problem:** Agent and CI logs are too noisy for LLMs to reason over. This monorepo explores compression pipelines, eval harnesses, and distillation experiments that fed into the production package.
 
 **Semantic log compression and deterministic distillation for LLM agents.**
 
@@ -8,31 +12,37 @@ LogGuard compresses large noisy logs (Kaggle ML, syslog, CI/CD, AWS) into dense 
 
 ## Quick Start
 
-**Requirements:** Python 3.13.x (`>=3.13.5,<3.14`). Requires [uv](https://docs.astral.sh/uv/).
+**Requirements:** Python 3.13.x (`>=3.13.5,<3.14`).
 
-### Install `lg` (recommended — monorepo root)
+### Install `lg` (monorepo root — development)
 
 ```bash
 git clone <repo>
 cd log-guard
-uv sync --group dev
+pip install -e .
 ```
+
+Ensure the Python **Scripts** directory is on your `PATH` (Windows: `<venv>\Scripts` or `Python313\Scripts`; Unix: `~/.local/bin` or `<venv>/bin`).
 
 Verify:
 
 ```bash
-uv run lg run echo hello
+lg run --dry-run -- python -c "print('hello')"
 # [LogGuard:abcd]
 # hello
 ```
+
+Optional: [uv](https://docs.astral.sh/uv/) for a locked dev environment (`uv sync --group dev`) — **not** required to run `lg`.
 
 ### Install standalone release (recommended for agent projects)
 
 ```bash
 cd releases/log-guard-v1.0.0
-uv sync
-uv run lg run echo hello
+pip install -e .
+# ensure Python Scripts dir is on PATH, then:
+lg run --dry-run -- python -c "print('hello')"
 # [LogGuard:abcd]
+# hello
 ```
 
 Production-only package: v3 pipeline + `lg` CLI. No experiment harness. See [`releases/log-guard-v1.0.0/README.md`](releases/log-guard-v1.0.0/README.md).
@@ -52,8 +62,8 @@ On Unix: `releases/log-guard/.venv/bin/lg run --dry-run uv run pytest -q`
 Optional: `GOOGLE_API_KEY` in `.env` for live Gemini distill. Use `--dry-run` to skip the LLM.
 
 ```bash
-uv run lg run --dry-run pytest -q
-uv run lg raw <id>
+lg run --dry-run pytest -q
+lg raw <id>
 ```
 
 ### Experiment runner (research CLI)
