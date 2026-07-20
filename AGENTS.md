@@ -65,7 +65,7 @@ Place this file in the project root. It is automatically loaded.
 
 ### 8. Additional rules
 
-- **Efficient output processing**: Actively use lg tool to compress output (run commands through uv run lg run -- `<command>`). For more information refer to: `D:\Coding\VSCFiles\IndependentProjects\AI\log-guard\releases\log-guard-v1.0.0\.cursorrules`.
+- **Efficient output processing**: Actively use `lg` tool to compress output. Always run terminal commands through `lg run -- <command>` (including `git status`, `git diff`, `pip install`, `uv sync`, `python -m pytest`, `cargo build`, etc.). For full pattern rules, refer to: `D:\Coding\VSCFiles\IndependentProjects\AI\log-guard\releases\log-guard-v1.0.0\.cursorrules`.
 
 ### 9. Response & Collaboration Style
 

@@ -209,20 +209,62 @@ _README = '''# LogGuard CLI (`lg`) v1.0.0
 
 Standalone production package for the LogGuard v3 log compression CLI.
 
+**License:** MIT (see `LICENSE`)
+
 ## Install
 
+### Recommended: editable install (development & daily use)
+
+From this directory:
+
 ```bash
-uv sync
-uv run lg run echo hello
+pip install -e .
 ```
 
-Expected: `[LogGuard:abcd]` then command output.
+Ensure the Python **Scripts** directory is on your `PATH`:
+
+| OS | Typical location |
+| --- | --- |
+| Windows | `%USERPROFILE%\\.local\\bin` or `<venv>\\Scripts` or `Python313\\Scripts` |
+| Linux / macOS | `~/.local/bin` or `<venv>/bin` |
+
+Verify:
+
+```bash
+lg --help
+lg run --dry-run -- python -c "print('hello')"
+```
+
+Expected: `[LogGuard:abcd]` then `hello`.
+
+**Git install (same result, no clone required for end users):**
+
+```bash
+pip install -e "git+https://github.com/dmsavkov/Log-Guard.git@main"
+```
+
+### Wheel / PyPI-style install
+
+```bash
+pip install path/to/log_guard-1.0.0-py3-none-any.whl
+# or: pip install git+https://github.com/dmsavkov/Log-Guard.git@main
+lg run -- python -c "print('hello')"
+```
+
+### Optional: uv for locked dev deps only
+
+`uv` is **not** required to run `lg`. Use it only if you want a locked dev environment:
+
+```bash
+uv sync --group dev
+uv run pytest tests/lg/ -q
+```
 
 ## Commands
 
 | Command | Description |
-|---------|-------------|
-| `lg run <cmd...>` | Run command, compress stdout |
+| --- | --- |
+| `lg run [--dry-run] [--shell] [--] <cmd...>` | Run command, compress stdout |
 | `lg read <file>` | Compress a log file |
 | `lg raw <id>` | Full uncompressed output |
 | `lg get <id> <hashes...>` | Extract `[#N]` values |
@@ -237,12 +279,12 @@ Use `--dry-run` to skip Gemini (deterministic stages only).
 Default artifact root: `~/.logguard`
 
 ```
-~/.logguard/runs/<id>/
-├── raw, lg, values.json, meta.json
+~/.logguard/<id>/
+├── raw.txt, lg, values.json, meta.json
 └── intermediate/   # per-stage debug files (lg debug)
 ```
 
-Override the root directory:
+Override:
 
 ```bash
 export LOGGUARD_HOME=/path/to/artifacts
@@ -253,24 +295,33 @@ Or set `LOGGUARD_HOME` in `.env` (loaded automatically).
 ## Environment
 
 | Variable | Default | Purpose |
-|----------|---------|---------|
-| `LOGGUARD_HOME` | `~/.logguard` | Root folder for all saved run artifacts |
+| --- | --- | --- |
+| `LOGGUARD_HOME` | `~/.logguard` | Root folder for saved run artifacts |
 | `GOOGLE_API_KEY` | — | Live Gemini distillation on long logs |
+| `USE_LLM_SUMMARIZATION` | `true` | Set `false` to skip Gemini distill (like `--dry-run`) |
+| `LOGGUARD_VERBOSE` | off | Set `1` to show pipeline logs on stderr |
 
 ## Testing
+
+With `lg` installed editable (`pip install -e .`):
+
+```bash
+pip install pytest
+pytest tests/lg/ -q
+```
+
+Or via uv lockfile:
 
 ```bash
 uv sync --group dev
 uv run pytest tests/lg/ -q
 ```
 
-Quality smoke tests validate output against bundled references in `tests/fixtures/expected/`.
-
-Golden refresh: `uv run pytest tests/lg/ --golden-update`
+Golden refresh: `pytest tests/lg/ --golden-update`
 
 ## Agent usage
 
-See `.cursorrules` — prefix commands with `lg run`.
+See [`.cursorrules`](.cursorrules) — prefix commands with `lg run` (not `uv run lg`).
 '''
 
 
@@ -448,11 +499,12 @@ def test_v3_output_matches_reference(eval_id: str, tmp_path, monkeypatch):
 
 
 def _copy_cursorrules() -> None:
-    src = ROOT / "releases" / "log-guard" / ".cursorrules"
-    if src.is_file():
-        rules = src.read_text(encoding="utf-8")
-        rules = rules.replace("[LG:<id>]", "[LogGuard:<id>]")
-        (RELEASE / ".cursorrules").write_text(rules, encoding="utf-8")
+    for candidate in (PKG / ".cursorrules", ROOT / "releases" / "log-guard" / ".cursorrules"):
+        if candidate.is_file():
+            rules = candidate.read_text(encoding="utf-8")
+            rules = rules.replace("[LG:<id>]", "[LogGuard:<id>]")
+            (RELEASE / ".cursorrules").write_text(rules, encoding="utf-8")
+            return
 
 
 def vendor_release(*, clean: bool = True) -> Path:
