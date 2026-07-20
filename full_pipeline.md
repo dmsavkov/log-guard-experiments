@@ -2,6 +2,8 @@
 
 This document provides a dry, exhaustive, and deterministic specification of the LogGuard `full_pipeline_v3` (as implemented in `v23_full_pipe_baseline_v3` and `compression_v023.py`).
 
+**Scope:** compression stages after a command/file has already been routed to `full_pipe`. For pre-pipeline track routing (`passthrough` / `pytest_native` / RTK / Windows exec), see [`project-intelligence/ARCHITECTURE.md`](project-intelligence/ARCHITECTURE.md) (monorepo) or [`releases/log-guard-v1.0.0/docs/architecture.md`](releases/log-guard-v1.0.0/docs/architecture.md).
+
 ## 1. Length Routing (`pipe_config.py`)
 
 Following initial character count calculations (post-trace extraction), logs are routed into execution tiers.

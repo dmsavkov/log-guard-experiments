@@ -2,6 +2,14 @@
 
 ---
 
+## lg Windows exec / passthrough invariants (2026-07-20)
+
+**Change (not an eval batch):** PowerShell cmdlet wrap + Git `usr\bin` Unix-tool resolve; RTK resolve/spawn failure → native fallback; `python -c` and JSON stdout → passthrough; Windows `python -c` shlex fallback for triple quotes. Documented in `ARCHITECTURE.md` / release `docs/architecture.md`.
+
+**Metrics:** N/A (routing/exec correctness). Smoke: `Get-ChildItem`, `ls` (no PATH), `python -c` JSON; `tests/lg/test_windows_exec.py` + classify/runner/cli integration green.
+
+---
+
 ## terminal_bench — Live smoke (preliminary dry-run)
 
 **Hypothesis:** Stateless v23 passive interception compresses MEDIUM/FULL single-command dumps without inner distill on SHORT steps; baseline passes raw stdout.
